@@ -92,9 +92,24 @@ function entityHref(id){return '#entity/'+id;}
 function stateOverview(host,e){
  if(!Object.hasOwn(e,'primaryArt'))return;
  const box=el('section',undefined,'character-state');if(e.state)box.append(el('p',e.state.label,'eyebrow'));
- if(e.primaryArt){const a=e.primaryArt,b=button('',()=>openArt(a,b),'art-button current-portrait');b.setAttribute('aria-label','Current portrait — '+a.title);b.append(image(a),el('span','Current portrait'));box.append(b);}
- else box.append(el('p','No current portrait available at this reading position.','small'));
- host.append(box);
+ let selected=e.primaryArt;
+ const preview=button('',()=>{if(selected)openArt(selected,preview);},'art-button current-portrait');
+ const empty=el('p','No current portrait available at this reading position.','small');
+ const status=el('p',undefined,'small appearance-status');status.setAttribute('role','status');
+ const timeline=el('section',undefined,'appearance-timeline entity-gallery'),choices=el('div',undefined,'appearance-choices');
+ choices.setAttribute('role','group');choices.setAttribute('aria-label','Available appearances');
+ timeline.append(el('h3','Appearance timeline'),el('p','Choose an unlocked appearance to view it.','small'),choices);
+ const buttons=[];
+ function select(a){
+  selected=a;preview.replaceChildren();preview.hidden=!a;empty.hidden=Boolean(a);
+  const current=Boolean(a&&e.primaryArt&&a.path===e.primaryArt.path);
+  const kind=current?(e.state?.lastKnown?'Last known appearance':'Current portrait'):'Historical appearance';
+  if(a){preview.setAttribute('aria-label',kind+' — '+a.title);preview.append(image(a),el('span',kind+' · '+(a.stateLabel??a.title)));status.textContent=kind+' — '+(a.stateLabel??a.title);}
+  else{preview.removeAttribute('aria-label');status.textContent='';}
+  for(const [b,art] of buttons)b.setAttribute('aria-pressed',String(Boolean(a&&art.path===a.path)));
+ }
+ for(const a of e.art){const b=button('',()=>select(a),'appearance-option');const label=a.stateLabel??a.title;const img=image(a);img.alt='';b.setAttribute('aria-label',label);b.append(img,el('span',label));buttons.push([b,a]);choices.append(b);}
+ box.append(preview,empty,status);if(e.art.length)box.append(timeline);select(selected);host.append(box);
 }
 function artworkGallery(host,e,headingTag='h3'){
  if(!e.art.length)return;
@@ -112,7 +127,7 @@ function appendDetails(host,e){
 }
 function openDetail(id,trigger){clearMilestonePreview();const e=model.entities.get(id);if(!e)return;if(!detail.open)lastDetailTrigger=trigger;document.getElementById('detail-title').textContent=e.name;const body=document.getElementById('detail-body');body.replaceChildren(el('p',typeNames[e.type]??e.type,'eyebrow'));if(e.role)body.append(el('p',e.role));if(e.description)body.append(el('p',e.description));if(e.aliases.length)body.append(el('p','Also known as: '+e.aliases.join(', '),'muted'));
 stateOverview(body,e);appendDetails(body,e);
-artworkGallery(body,e);
+if(!Object.hasOwn(e,'primaryArt'))artworkGallery(body,e);
 if(e.links.length){body.append(el('h3','Related entries'));for(const l of e.links){const row=el('div',undefined,'link-row');row.append(button(l.name,()=>openDetail(l.targetId,null)),el('span',' · '+l.type+(l.direction==='incoming'?' (incoming)':''),'small'));if(l.description)row.append(el('p',l.description,'muted'));body.append(row);}}
 if(e.references?.length)body.append(references(e.references));if(e.privateReferences?.length)body.append(privateReferences(e.privateReferences));const full=anchor('Open encyclopedia page',entityHref(e.id),'entity-link');body.append(full);if(route==='companion'&&model.modules.find(m=>m.workId===currentWork)?.sections.graph?.includes(id)){body.append(button(currentWork==='work:white-sand'?'Explore character relationships':'Explore relationships',()=>{closeDialogs();graphInitial=id;section='graph';render();view.querySelector('button[aria-pressed="true"]')?.focus();}));}body.append(el('p',e.privateReferences?.length?'Edition references are limited to facts visible at this checkpoint.':(/^[a-z-]+:elantris-/.test(e.id)?'Only knowledge available at your reading checkpoint is shown.':'Migrated from the original codex. External sources may contain spoilers.'),'small'));if(!detail.open)detail.showModal();document.getElementById('close-detail').focus();}
 function goCompanion(workId){const hash=companionAPI.companionHref(workId);if(location.hash===hash){section=null;render();}else location.hash=hash;}
@@ -142,7 +157,7 @@ function encyclopedia(){
  stateOverview(summary,e);appendDetails(summary,e);
  if(e.references?.length)summary.append(references(e.references));if(e.privateReferences?.length)summary.append(privateReferences(e.privateReferences));
  main.append(summary);
- if(e.art.length){const gallery=el('section',undefined,'entity-gallery');if(!Object.hasOwn(e,'primaryArt'))gallery.append(el('h2','Illustrations'));artworkGallery(gallery,e,'h2');main.append(gallery);}
+ if(e.art.length&&!Object.hasOwn(e,'primaryArt')){const gallery=el('section',undefined,'entity-gallery');gallery.append(el('h2','Illustrations'));artworkGallery(gallery,e,'h2');main.append(gallery);}
  view.append(main);
  if(page.related.length){const section=el('section',undefined,'entity-related');section.append(el('h2','Related entries'));for(const g of page.related){const group=el('section');group.append(el('h3',g.label));for(const l of g.entries){const row=el('div',undefined,'link-row');row.append(anchor(l.name,entityHref(l.targetId)),el('span',' · '+l.type+(l.direction==='incoming'?' (incoming)':''),'small'));if(l.description)row.append(el('p',l.description,'muted'));group.append(row);}section.append(group);}view.append(section);}
  if(page.companions.length){const section=el('section',undefined,'notice');section.append(el('h2','Reading companions'));for(const w of page.companions)section.append(button('Open '+w.name+' companion',()=>goCompanion(w.id)));view.append(section);}
