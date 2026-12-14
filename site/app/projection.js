@@ -94,6 +94,8 @@ function project(data,profile={},options={}){
  for(const id of a.entityIds){const e=entities.get(id);const sourceIds=new Set(a.provenance.sourceIds);const matching=k=>(factsByEntity.get(id)??[]).find(f=>f.key===k&&f.source.provenance.sourceIds.some(s=>sourceIds.has(s)))?.value;
  const projected={path:a.path,title:matching("artwork-title")??e.name,caption:matching("artwork-caption")??(seen(a.caption.provenance)?a.caption.text:""),alt:e.name};e.art.push(projected);if(STATE_CONFIGS.some(c=>c.entityId===id)){if(!stateArtwork.has(id))stateArtwork.set(id,new Map());stateArtwork.get(id).set(a.id,projected);}}
  }
+ // Preserve the previously approved historical city thumbnail; recovered plates extend its gallery without introducing a new narrative state.
+ const city=entities.get('location:elantris-elantris-city');if(city){const order=['assets/elantris/environments/radiant-elantris.webp','assets/elantris/environments/fallen-elantris.webp','assets/elantris/environments/elantris-architectural-study.webp'];const rank=a=>{const i=order.indexOf(a.path);return i<0?order.length:i;};city.art.sort((a,b)=>rank(a)-rank(b));}
  for(const config of STATE_CONFIGS){const e=entities.get(config.entityId);if(e)applyEntityState(e,config,b.editions.find(ed=>ed.id===config.editionId),policy,safeFacts,stateArtwork.get(e.id)??new Map());}
  const map=mapping;
  const modules=data.modules.filter(m=>entities.has(m.workId)).map(m=>{
