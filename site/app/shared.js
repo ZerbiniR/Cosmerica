@@ -45,7 +45,7 @@ function navigationCard(host,{title,description,variant,action}){
 }
 function focusReading(id){
  const target=document.getElementById(id);if(!target)return;
- const closed=target.closest('details:not([open])');
+ let closed=null;for(let parent=target.parentElement;parent;parent=parent.parentElement)if(parent.matches('details:not([open])'))closed=parent;
  (closed?.querySelector('summary')??target).focus({preventScroll:true});
 }
 function dialogTheme(dialog,theme){
@@ -99,23 +99,39 @@ function exactReadingRow(e){
 
 
 function reading(){
- const host=document.getElementById('reading'),active=document.activeElement?.id,settingsOpen=document.getElementById('journey-settings')?.open??false,contextOpen=document.getElementById('global-reading-context')?.open??true;clearMilestonePreview();
- host.replaceChildren();const editions=companionAPI.editionsFor(model,route==='companion'?currentWork:null);
- const positions=route==='companion'?host:el('div',undefined,'global-reading-positions');
- for(const e of editions){const summary=journeyUI.summary(e);positions.append(summary??(journeyUI.supports(e)?el('p',e.label+' progress unavailable: invalid checkpoint data.','small'):exactReadingRow(e)));}
+ const host=document.getElementById('reading'),active=document.activeElement?.id,contextKey=route==='companion'?'companion:'+currentWork:route;
+ const sameContext=host.dataset.readingContext===contextKey;
+ const settingsOpen=sameContext&&(document.getElementById('journey-settings')?.open??false),contextOpen=sameContext&&(document.getElementById('global-reading-context')?.open??false);
+ clearMilestonePreview();host.replaceChildren();host.dataset.readingContext=contextKey;
+ const isCompanion=route==='companion'&&Boolean(companionAPI.resolve(model,routeState.workId,routeState.invalid)),isProfile=route==='reading-journey';
+ host.dataset.readingLayout=isCompanion?'companion':isProfile?'profile':'global';
+ const editions=companionAPI.editionsFor(model,isCompanion?currentWork:null);
+ const positions=el('div',undefined,'global-reading-positions');
+ for(const e of editions){const summary=journeyUI.summary(e,{compact:isCompanion});positions.append(summary??(journeyUI.supports(e)?el('p',e.label+' progress unavailable: invalid checkpoint data.','small'):exactReadingRow(e)));}
  const actions=el('div',undefined,'reading-profile-actions'),status=el('p',undefined,'small');status.id='reading-profile-status';status.setAttribute('role','status');
  const messages={empty:'No saved progress. Starting checkpoints apply.',loaded:'Reading progress restored from this browser.',saved:'Reading progress saved in this browser.',repaired:'Unrecognized saved checkpoints were ignored.',invalid:'Invalid saved progress was ignored. Starting checkpoints apply.',unavailable:'Local storage unavailable. Changes apply to this session only; older saved progress may remain.'};
  status.textContent=messages[saved.state]??messages.empty;status.dataset.feedbackState=saved.state==='unavailable'?'storage-unavailable':'storage-status';
  const reset=button('Reset all reading progress',()=>updateProfile(profileStore.reset(),{reset:true}));reset.id='reset-reading-profile';
- actions.append(status,reset);
- const consent=el('div',undefined,'wider-consent-panel'),message=el('p',widerCosmere?'Wider-Cosmere spoilers are enabled for this session. Reading prerequisites still apply.':'Wider-Cosmere spoilers are off. Completing a book does not enable them.','small');message.id='wider-consent-status';message.dataset.feedbackState='consent-status';message.setAttribute('role','status');const toggle=button(widerCosmere?'Disable wider-Cosmere spoilers':'Enable wider-Cosmere spoilers',()=>{if(widerCosmere)setWiderConsent(false);else{clearMilestonePreview();consentDialog.showModal();}});toggle.id='wider-consent-toggle';consent.append(message,toggle);if(route==='companion'&&editions.some(e=>journeyUI.supports(e))){const settings=el('details',undefined,'journey-settings');settings.id='journey-settings';settings.open=settingsOpen;settings.append(el('summary','Reading settings'),actions,consent);host.append(el('p',widerCosmere?'Wider-Cosmere spoilers enabled for this session.':'Wider-Cosmere spoilers off.','small'),status,settings);}else if(route==='companion')host.append(actions,consent);else{
-  const context=el('details',undefined,'global-reading-context');context.id='global-reading-context';context.open=route==='reading-journey'||contextOpen;
-  const summary=el('summary','Reading context · '+editions.length+' independent reading '+(editions.length===1?'position':'positions'));summary.id='reading-context-summary';
-  // Status nodes remain outside the disclosure, not duplicated or hidden.
-  const statuses=el('div',undefined,'global-reading-status');statuses.append(status,message);
-  context.append(summary,positions,actions,consent);host.append(context,statuses);
- }if(active?.startsWith('reading-')||active==='reset-reading-profile'||active==='wider-consent-toggle')focusReading(active);
+ actions.append(reset);
+ const consent=el('div',undefined,'wider-consent-panel'),message=el('p',widerCosmere?'Wider-Cosmere spoilers are enabled for this session. Reading prerequisites still apply.':'Wider-Cosmere spoilers are off. Completing a book does not enable them.','small');message.id='wider-consent-status';message.dataset.feedbackState='consent-status';message.setAttribute('role','status');
+ const toggle=button(widerCosmere?'Disable wider-Cosmere spoilers':'Enable wider-Cosmere spoilers',()=>{if(widerCosmere)setWiderConsent(false);else{clearMilestonePreview();consentDialog.showModal();}});toggle.id='wider-consent-toggle';consent.append(toggle);
+ const settings=el('details',undefined,'journey-settings');settings.id='journey-settings';settings.open=settingsOpen;
+ settings.append(el('summary','Reading settings'),el('p','Progress is stored in this browser when supported. Wider-Cosmere consent applies to this session only.','small'),actions,consent);
+ const alerts=el('div',undefined,'global-reading-status');alerts.append(status,message);
+ if(!isProfile&&['empty','loaded','saved'].includes(saved.state))status.classList.add('routine-storage-status');
+ if(isCompanion){
+  host.append(positions,alerts,settings);
+  settings.append(anchor('Manage all reading positions','#reading-journey','entity-link'));
+ }else{
+  const context=el('details',undefined,'global-reading-context');context.id='global-reading-context';context.open=isProfile||contextOpen;
+  const summary=el('summary',isProfile?'Reading positions':'Reading context · '+editions.length+' independent '+(editions.length===1?'position':'positions'));summary.id='reading-context-summary';
+  context.append(summary,positions,settings);
+  host.append(context,alerts);
+  if(!isProfile)host.append(anchor('Manage reading profile','#reading-journey','reading-profile-link'));
+ }
+ if(active?.startsWith('reading-')||active==='reset-reading-profile'||active==='wider-consent-toggle')focusReading(active);
 }
+
 function card(id,variant='gallery'){
  const e=model.entities.get(id);if(!e)return null;
  const n=button('',()=>openDetail(id,n),'entry');

@@ -114,11 +114,11 @@ function create({getCheckpoint,onApply,getAdapter=adapterFor}){
  function dismissJourney(){restoreFocus(close());}
  journeyDialog.addEventListener('cancel',event=>{event.preventDefault();dismissJourney();});
  journeyDialog.addEventListener('click',event=>{if(event.target!==journeyDialog)return;const r=journeyDialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dismissJourney();});
-function summary(e){
+function summary(e,{compact=false}={}){
  const progress=resolve(e,getCheckpoint(e.id),getAdapter(e));if(!progress)return null;const {config}=progress,prefix=config.prefix;
  const root=el('section',undefined,'milestone-reading journey-summary'),info=el('div'),summary=el('p',progress.actual.label,'journey-position');
- root.dataset.journeyTheme=config.theme;root.setAttribute('aria-label',config.title+' reading progress');summary.id=prefix+'-position';summary.dataset.checkpoint=progress.actual.id;
- summary.setAttribute('role','status');info.append(el('strong',config.title+' reading progress'),summary);if(config.editionLabel)info.append(el('p',config.editionLabel,'small'));if(progress.index>=0)info.append(el('p',(progress.exact?'Story milestone: ':'Last reached milestone: ')+progress.options[progress.index].label,'small'));if(progress.fallback)info.append(el('p','Story milestone mapping is unavailable. Use an exact checkpoint.','small'));
+ root.dataset.journeyTheme=config.theme;if(compact)root.classList.add('journey-summary-compact');root.setAttribute('aria-label',config.title+' reading progress');summary.id=prefix+'-position';summary.dataset.checkpoint=progress.actual.id;
+ summary.setAttribute('role','status');info.append(el('strong',config.title+' reading progress'),summary);if(config.editionLabel)info.append(el('p',config.editionLabel,'small'));if(!compact&&progress.index>=0)info.append(el('p',(progress.exact?'Story milestone: ':'Last reached milestone: ')+progress.options[progress.index].label,'small'));if(progress.fallback)info.append(el('p','Story milestone mapping is unavailable. Use an exact checkpoint.','small'));
  const open=button('Update reading progress',()=>openJourney(e),'journey-open');open.id=prefix+'-open';open.setAttribute('aria-haspopup','dialog');
  root.append(info,open);if(notices.has(e.id)){const notice=el('p',notices.get(e.id),'small');notice.setAttribute('role','status');root.append(notice);notices.delete(e.id);}return root;
 }
