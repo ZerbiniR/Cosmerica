@@ -176,28 +176,63 @@ function renderJourney(focusId){
 
  return Object.freeze({summary,open:openJourney,close,restoreFocus,supports:e=>Boolean(getAdapter(e))});
 }
+// The quick list is derived exclusively from supported editions and saved exact checkpoints.
+const QUICK_LIMIT=4;
+function quickEntries(editions,getCheckpoint,currentWork,getAdapter=adapterFor){
+ const seen=new Set(),entries=[];
+ for(const edition of editions){
+  if(seen.has(edition.id))continue;seen.add(edition.id);
+  const progress=resolve(edition,getCheckpoint(edition.id),getAdapter(edition));if(!progress)continue;
+  const started=progress.actual.order>progress.ordered[0].order,complete=progress.actual.id===progress.ordered.at(-1).id;
+  entries.push({edition,progress,current:edition.workId===currentWork,rank:started&&!complete?0:complete?1:2});
+ }
+ const cmp=(a,b)=>a<b?-1:a>b?1:0;
+ return entries.sort((a,b)=>Number(b.current)-Number(a.current)||a.rank-b.rank||cmp(a.progress.config.title.toLowerCase(),b.progress.config.title.toLowerCase())||cmp(a.edition.id,b.edition.id));
+}
 // A single quick-access surface uses the existing host-owned editor and positions.
-function quickAccess({editor,getEditions,getCheckpoint,getCurrentWork=()=>null,profileHref,getStorageStatus=()=>''}){
+function quickAccess({editor,getEditions,getCheckpoint,getCurrentWork=()=>null,profileHref,getStorageStatus=()=>'',getWiderConsent=()=>false,getSafetyNote=()=> 'Spoiler filters guide reading; underlying site data can contain spoilers.',getAdapter=adapterFor}){
  const trigger=document.getElementById('reading-quick-trigger');if(!trigger)return {close(){}};
  const dialog=document.createElement('dialog');dialog.id='reading-quick';dialog.className='reading-quick';dialog.setAttribute('aria-labelledby','reading-quick-title');document.body.append(dialog);
  const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;};
- const close=(restore=false)=>{if(dialog.open)dialog.close();dialog.replaceChildren();trigger.setAttribute('aria-expanded','false');if(restore)trigger.focus({preventScroll:true});};
- const layout=()=>{const r=trigger.getBoundingClientRect();dialog.style.setProperty('--quick-top',Math.max(8,r.bottom+8)+'px');dialog.style.setProperty('--quick-right',Math.max(8,innerWidth-r.right)+'px');};
+ let locked=false,scrollX=0,scrollY=0,bodyStyle=null,rootOverflow='';
+ const lock=()=>{if(locked)return;locked=true;scrollX=window.scrollX;scrollY=window.scrollY;
+  const style=document.body.style;bodyStyle={position:style.position,top:style.top,left:style.left,right:style.right,width:style.width,overflow:style.overflow};
+  rootOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';
+  Object.assign(style,{position:'fixed',top:-scrollY+'px',left:-scrollX+'px',right:'0',width:'100%',overflow:'hidden'});
+ };
+ const unlock=()=>{if(!locked)return;locked=false;Object.assign(document.body.style,bodyStyle);document.documentElement.style.overflow=rootOverflow;window.scrollTo({left:scrollX,top:scrollY,behavior:'instant'});bodyStyle=null;};
+ const close=(restore=false)=>{if(dialog.open)dialog.close();unlock();dialog.replaceChildren();trigger.setAttribute('aria-expanded','false');if(restore)trigger.focus({preventScroll:true});};
+ const layout=()=>{if(matchMedia('(max-width:700px)').matches)return;const r=trigger.getBoundingClientRect();dialog.style.setProperty('--quick-top',Math.max(8,r.bottom+8)+'px');dialog.style.setProperty('--quick-right',Math.max(8,innerWidth-r.right)+'px');};
  function show(){
   if(dialog.open){close(true);return;}
-  const header=el('div',undefined,'reading-quick-head'),title=el('h2','Reading Journey'),dismiss=el('button','Close');title.id='reading-quick-title';dismiss.type='button';dismiss.addEventListener('click',()=>close(true));header.append(title,dismiss);dialog.append(header);
-  const list=el('div',undefined,'reading-quick-list'),current=getCurrentWork();
-  const editions=[...getEditions()].sort((a,b)=>Number(b.workId===current)-Number(a.workId===current));
-  for(const e of editions){
-   const p=resolve(e,getCheckpoint(e.id));if(!p)continue;
-   const row=el('div',undefined,'reading-quick-row'),info=el('div'),name=el('strong',p.config.title),position=el('p',p.actual.label);position.dataset.checkpoint=p.actual.id;row.dataset.edition=e.id;row.dataset.journeyTheme=p.config.theme;
-   info.append(name,position);if(p.config.editionLabel)info.append(el('p',p.config.editionLabel,'reading-quick-edition'));
-   const update=el('button','Update');update.type='button';update.setAttribute('aria-label','Update '+p.config.title+' reading progress');update.addEventListener('click',()=>{close(false);editor.open(e,trigger.id);});row.append(info,update);list.append(row);
+  const header=el('div',undefined,'reading-quick-head'),title=el('h2','Reading Journey'),dismiss=el('button','Close');title.id='reading-quick-title';dismiss.type='button';dismiss.addEventListener('click',()=>close(true));header.append(title,dismiss);
+  const body=el('div',undefined,'reading-quick-body'),list=el('div',undefined,'reading-quick-list'),entries=quickEntries(getEditions(),getCheckpoint,getCurrentWork(),getAdapter);
+  let browsing=false,query='',search=null,browse=null;
+  const count=el('p',undefined,'reading-quick-count');count.setAttribute('role','status');
+  function renderList(){
+   const q=query.trim().toLowerCase(),filtered=q?entries.filter(({progress:p})=>[p.config.title,p.config.editionLabel??''].some(v=>v.toLowerCase().includes(q))):entries;
+   const visible=browsing||q?filtered:filtered.slice(0,QUICK_LIMIT);list.replaceChildren();
+   for(const {edition:e,progress:p,current} of visible){
+    const row=el('div',undefined,'reading-quick-row'),info=el('div'),name=el('strong',p.config.title),position=el('p',p.actual.label);position.dataset.checkpoint=p.actual.id;row.dataset.edition=e.id;row.dataset.journeyTheme=p.config.theme;
+    if(current)info.append(el('p','Current companion','reading-quick-edition'));
+    info.append(name,position);if(p.config.editionLabel)info.append(el('p',p.config.editionLabel,'reading-quick-edition'));
+    const update=el('button','Update');update.type='button';update.setAttribute('aria-label','Update '+p.config.title+' reading progress');update.addEventListener('click',()=>{close(false);editor.open(e,trigger.id);});row.append(info,update);list.append(row);
+   }
+   if(!visible.length)list.append(el('p',q?'No matching books.':'Reading positions are currently unavailable.'));
+   count.textContent=entries.length>QUICK_LIMIT?(q?filtered.length+' matching reading positions':visible.length+' of '+entries.length+' reading positions'):'';
+   if(browse){browse.hidden=Boolean(q);browse.textContent=browsing?'Show quick access':'Browse all reading positions';browse.setAttribute('aria-expanded',String(browsing));}
+   body.scrollTop=0;
   }
-  if(!list.childElementCount)list.append(el('p','Reading positions are currently unavailable.'));
-  dialog.append(list);const warning=getStorageStatus();if(warning){const status=el('p',warning,'reading-quick-warning');status.setAttribute('role','status');dialog.append(status);}
-  const full=el('a','Open My Reading Journey','reading-quick-full');full.href=profileHref;full.setAttribute('aria-label','Open My Reading Journey');full.addEventListener('click',()=>close(false));dialog.append(full);
-  layout();dialog.showModal();trigger.setAttribute('aria-expanded','true');dismiss.focus({preventScroll:true});
+  if(entries.length>QUICK_LIMIT){
+   search=el('input');search.type='search';search.placeholder='Find a book';search.setAttribute('aria-label','Find a book');search.className='reading-quick-search';search.addEventListener('input',()=>{query=search.value;renderList();});
+   browse=el('button','Browse all reading positions','reading-quick-browse');browse.type='button';browse.addEventListener('click',()=>{browsing=!browsing;renderList();});
+   header.append(search);body.append(count);
+  }
+  body.append(list);if(browse)body.append(browse);
+  const warning=getStorageStatus();if(warning){const status=el('p',warning,'reading-quick-warning');status.setAttribute('role','status');body.append(status);}
+  const footer=el('div',undefined,'reading-quick-footer'),full=el('a','Open My Reading Journey','reading-quick-full');full.href=profileHref;full.setAttribute('aria-label','Open My Reading Journey');full.addEventListener('click',()=>close(false));footer.append(full);
+  const consent=el('p',getWiderConsent()?'Wider-Cosmere spoilers enabled for this session.':'Wider-Cosmere spoilers off.','reading-quick-spoiler');consent.dataset.consent=getWiderConsent()?'enabled':'off';footer.append(consent,el('p',getSafetyNote(),'reading-quick-safety'));
+  dialog.append(header,body,footer);renderList();layout();lock();dialog.showModal();trigger.setAttribute('aria-expanded','true');dismiss.focus({preventScroll:true});
  }
  trigger.addEventListener('click',event=>{event.preventDefault();show();});trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);trigger.setAttribute('aria-expanded','false');
  dialog.addEventListener('cancel',event=>{event.preventDefault();close(true);});
@@ -214,7 +249,7 @@ function headerOverflow(){
  window.addEventListener('resize',close);
 }
 if(typeof document!=='undefined')headerOverflow();
-window.CosmericaReadingJourney=Object.freeze({supports,resolve,preview,create,quickAccess});
+window.CosmericaReadingJourney=Object.freeze({supports,resolve,preview,create,quickAccess,quickEntries});
 // The homepage has no projection renderer; reuse the same exact profile store
 // and editor, without creating another key, model, or wider-spoiler consent.
 if(typeof document!=='undefined'&&document.body?.hasAttribute('data-cosmerica-home')&&window.COSMERICA_DATA&&profileAPI){

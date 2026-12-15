@@ -87,7 +87,7 @@ const journeyUI=window.CosmericaReadingJourney.create({getCheckpoint:id=>profile
  if(!edition.checkpoints.some(c=>c.id===id))return;
  const opener=journeyUI.close();updateProfile(profileStore.set(edition.id,id));journeyUI.restoreFocus(opener);
 }});
-const quickReading=window.CosmericaReadingJourney.quickAccess({editor:journeyUI,getEditions:()=>companionAPI.editionsFor(model,null),getCheckpoint:id=>profile[id],getCurrentWork:()=>route==='companion'?currentWork:null,profileHref:'#reading-journey',getStorageStatus:()=>saved.state==='unavailable'?'Local storage unavailable. Changes apply to this session only; older saved progress may remain.':saved.state==='invalid'||saved.state==='repaired'?'Unrecognized saved progress was ignored.':''});
+const quickReading=window.CosmericaReadingJourney.quickAccess({editor:journeyUI,getEditions:()=>companionAPI.editionsFor(model,null),getCheckpoint:id=>profile[id],getCurrentWork:()=>route==='companion'?currentWork:null,profileHref:'#reading-journey',getWiderConsent:()=>widerCosmere,getSafetyNote:()=>document.querySelector('.preview-bar .reading-safety-note').textContent,getStorageStatus:()=>saved.state==='unavailable'?'Local storage unavailable. Changes apply to this session only; older saved progress may remain.':saved.state==='invalid'||saved.state==='repaired'?'Unrecognized saved progress was ignored.':''});
 function clearMilestonePreview(){journeyUI.close();}
 function exactReadingRow(e){
  const row=el('div',undefined,'reading-row'),label=el('label',e.label+' reading progress'),select=el('select');
@@ -111,7 +111,7 @@ function reading(){
  status.textContent=messages[saved.state]??messages.empty;status.dataset.feedbackState=saved.state==='unavailable'?'storage-unavailable':'storage-status';
  if(!isProfile&&['empty','loaded','saved'].includes(saved.state))status.classList.add('routine-storage-status');
  const message=el('p',isProfile?(widerCosmere?'Wider-Cosmere spoilers are enabled for this session. Reading prerequisites still apply.':'Wider-Cosmere spoilers are off. Completing a book does not enable them.'):(widerCosmere?'Wider-Cosmere spoilers enabled for this session.':'Wider-Cosmere spoilers off.'),'small');
- message.id='wider-consent-status';message.dataset.feedbackState='consent-status';message.dataset.consent=widerCosmere?'enabled':'off';message.setAttribute('role','status');
+ message.id='wider-consent-status';message.dataset.feedbackState='consent-status';message.dataset.consent=widerCosmere?'enabled':'off';message.setAttribute('role','status');message.hidden=!isProfile&&!widerCosmere;
  const alerts=el('div',undefined,'global-reading-status');alerts.append(status,message);
  if(isCompanion||isProfile){
   const editions=companionAPI.editionsFor(model,isCompanion?currentWork:null),positions=el('div',undefined,'global-reading-positions');
@@ -120,7 +120,9 @@ function reading(){
   host.append(positions);
  }
  host.append(alerts);
+ host.dataset.quiet=String(!isProfile&&!isCompanion&&!widerCosmere&&['empty','loaded','saved'].includes(saved.state));
  if(isProfile){
+  host.append(el('p',document.querySelector('.preview-bar .reading-safety-note').textContent,'muted small reading-profile-safety'));
   const actions=el('div',undefined,'reading-profile-actions'),reset=button('Reset all reading progress',()=>updateProfile(profileStore.reset(),{reset:true}));reset.id='reset-reading-profile';actions.append(reset);
   const consent=el('div',undefined,'wider-consent-panel'),toggle=button(widerCosmere?'Disable wider-Cosmere spoilers':'Enable wider-Cosmere spoilers',()=>{if(widerCosmere)setWiderConsent(false);else{clearMilestonePreview();consentDialog.showModal();}});toggle.id='wider-consent-toggle';consent.append(toggle);
   const settings=el('details',undefined,'journey-settings');settings.id='journey-settings';settings.open=settingsOpen;
