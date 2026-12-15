@@ -97,7 +97,7 @@ dialog{width:min(calc(100vw - 2rem),46rem);max-height:calc(100dvh - 2rem);margin
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 /* C07.8d: scoped Sel palette and text-first reading surfaces. */
-#view[data-companion-theme=sel]{--gold:#95d7b6;--line:#456257}
+#view[data-companion-theme=sel]{--gold:var(--cos-accent);--line:var(--cos-divider)}
 #view[data-companion-theme=sel] .shared-heading h1{color:var(--gold)}
 #view[data-companion-theme=sel] .entry-list .entry-content{padding:.75rem 1rem}
 .text-fact-groups{display:grid;gap:.9rem;margin:1rem 0}
@@ -119,3 +119,133 @@ dialog{width:min(calc(100vw - 2rem),46rem);max-height:calc(100dvh - 2rem);margin
 .character-state{margin:.75rem 0;border-top:1px solid var(--line);padding-top:.65rem}.character-state .current-portrait{max-width:18rem;width:100%}.character-state .current-portrait img{aspect-ratio:3/4;object-fit:contain}.character-state .eyebrow{margin:.25rem 0}
 /* Evolving character appearance timeline: only projected, unlocked artwork. */
 .character-state .current-portrait[hidden],.character-state p[hidden]{display:none}.appearance-timeline{margin-top:1rem}.appearance-timeline h3{margin-bottom:.25rem}.appearance-timeline p{margin:.25rem 0 .65rem}.appearance-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));gap:.5rem;max-width:26rem}.appearance-option{display:flex;flex-direction:column;align-items:stretch;gap:.35rem;min-width:0;padding:.4rem;text-align:left;overflow-wrap:anywhere}.appearance-option img{display:block;width:100%;aspect-ratio:3/4;object-fit:contain;background:#141616}.appearance-option span{font-size:.85rem;line-height:1.3}.appearance-option[aria-pressed=true]{border:2px solid var(--gold);padding:calc(.4rem - 1px)}.appearance-status{margin:.35rem 0;min-height:1.2em}
+
+/* C07.9f: edition-scoped Reading Journey theme tokens. */
+.journey-summary,.journey-dialog{--journey-accent:var(--gold)}[data-journey-theme=sel]{--journey-accent:#65b99a}[data-journey-theme=taldain]{--journey-accent:#c49a60}
+.journey-summary{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.65rem;padding:.8rem;border-inline-start:3px solid var(--journey-accent)}.journey-summary>div{flex:1 1 12rem;min-width:0}.journey-position{font:1.2rem/1.3 Georgia,serif;color:var(--ink)}.journey-summary .journey-open{min-height:44px}.journey-settings{margin:.5rem 0}.journey-settings>summary{cursor:pointer;min-height:44px;display:list-item;padding:.65rem 0}.journey-settings>summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.journey-dialog[open]{display:flex;flex-direction:column;gap:.6rem;width:min(92vw,42rem);max-height:88dvh;overflow:hidden;padding:1rem;box-sizing:border-box}.journey-dialog button,.journey-dialog select{min-height:44px;max-width:100%;white-space:normal}.journey-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem}.journey-head h2{margin:0;font:1.45rem/1.2 Georgia,serif}.journey-dialog p{margin:.15rem 0}.journey-modes,.journey-actions,.journey-stepper{display:flex;flex-wrap:wrap;gap:.5rem}.journey-modes button,.journey-actions button,.journey-stepper button{flex:1 1 8rem;min-width:0}.journey-body{overflow:auto;min-height:0;padding:.25rem .3rem .3rem;overscroll-behavior:contain}.journey-stages{list-style:none;padding:0;margin:0;display:grid;gap:.35rem}.journey-stage{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;padding:.6rem}.journey-stage-label{display:grid;gap:.2rem;min-width:0}.journey-marker{flex:none;font-size:1.15rem;color:var(--muted)}.journey-stage[aria-pressed=true]{border-color:var(--journey-accent);text-decoration:none;color:var(--ink);outline:1px solid var(--journey-accent)}.journey-here{border-inline-start:2px solid var(--journey-accent);padding:.35rem .8rem;margin-inline-start:1rem;font-size:.9rem}.journey-body>label{display:block;margin:.3rem 0}.journey-body>select{width:100%;margin-bottom:.6rem}.journey-footer{margin:0;padding:.65rem 0 0;border-top:1px solid var(--line);text-align:left}.journey-actions{margin-top:.6rem}.journey-apply:not(:disabled){border-color:var(--journey-accent)}.journey-dialog button:disabled{opacity:.55;cursor:default}.journey-dialog .milestone-confirmation button{margin:.2rem}.journey-dialog .milestone-confirmation:empty{display:none}
+@media(max-width:480px){.journey-dialog[open]{width:calc(100vw - 1rem);max-height:calc(100dvh - 1rem);padding:.8rem}.journey-summary .journey-open{width:100%}.journey-head h2{font-size:1.2rem}.journey-dialog{gap:.4rem}.journey-dialog button{padding:.45rem .55rem}}
+@media(max-height:460px){.journey-dialog[open]{max-height:96dvh;gap:.25rem;padding:.5rem}.journey-dialog .journey-head h2{font-size:1.1rem}.journey-dialog .journey-body{min-height:3rem}.journey-dialog .journey-footer{padding-top:.25rem}.journey-dialog .journey-actions{margin-top:.25rem}}
+
+/* C07.9g.4b: adaptive presentation only; existing grids, type sizes,
+   truncation, theme context and responsive breakpoints stay authoritative. */
+.entry[data-entity-presentation]{background:var(--cos-surface);border-radius:var(--cos-radius-control);min-height:var(--cos-min-target)}
+.encyclopedia-entry[data-entity-presentation]{border:var(--cos-border) solid var(--cos-divider)}
+.encyclopedia-entry[data-entity-presentation]:hover,.encyclopedia-entry[data-entity-presentation]:focus-visible{border-color:var(--cos-accent)}
+[data-entity-presentation] strong{font-family:var(--cos-font-title);overflow-wrap:anywhere}
+.entry[data-entity-presentation] img{background:var(--cos-media)}
+.entry-list .entry[data-entity-presentation="list"] img{height:auto;max-height:10rem;object-fit:contain}
+.entry-list .entry[data-entity-presentation="list"] img[data-media-orientation="portrait"]{aspect-ratio:3/4}
+.entry-list .entry[data-entity-presentation="list"] img[data-media-orientation="landscape"]{aspect-ratio:4/3}
+.search-result-link[data-entity-presentation="result"]{min-height:var(--cos-min-target);min-width:0}
+.search-result-link[data-entity-presentation="result"] img[data-media-orientation="landscape"]{aspect-ratio:4/3}
+
+/* C07.9g.4c: prominent existing encyclopedia action in Quick Detail.
+   The sticky header keeps the single native route link reachable.
+   All dialog controllers, neutral theme and specialist geometry stay intact. */
+#detail .dialog-head:has(.entity-primary-action){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--cos-space-1) var(--cos-space-4)}
+#detail .entity-primary-action{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;min-height:var(--cos-min-target);max-width:100%;box-sizing:border-box;padding:var(--cos-space-1) var(--cos-space-3);border:var(--cos-border) solid var(--cos-control-boundary);border-radius:var(--cos-radius-control);color:var(--cos-accent);font-size:var(--cos-type-metadata);line-height:var(--cos-leading-metadata);overflow-wrap:anywhere}
+#detail .entity-primary-action:hover,#detail .entity-primary-action:focus-visible{border-color:var(--cos-accent)}
+#detail .entity-primary-action:focus-visible{outline:var(--cos-focus-width) solid var(--cos-accent);outline-offset:var(--cos-focus-offset)}
+#detail:has(.entity-primary-action){scroll-padding-top:8rem}
+
+/* C07.9g.4d — adaptive capability controls. Only opted-in discovery
+   toolbars use these rules; map, camera, graph and rank controls are unchanged. */
+.collection-controls{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cos-space-2);min-width:0}
+.collection-controls>*{min-width:0;max-width:100%}
+.collection-controls>input[type=search]{flex:1 1 12rem}
+.collection-filter-disclosure{min-width:0;max-width:100%;margin:0;flex:0 1 auto}
+.collection-filter-group{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cos-space-2);min-width:0}
+.collection-filter-group>*{min-width:0;max-width:100%}
+.collection-controls select,.collection-controls button,.collection-controls input[type=search]{min-height:var(--cos-min-target);border-color:var(--cos-control-boundary)}
+.collection-controls :is(select,button,input[type=search]):not(:disabled):hover,.collection-controls button[aria-pressed=true]{border-color:var(--cos-accent)}
+.collection-controls :is(select,button,input,summary):focus-visible{outline:var(--cos-focus-width) solid var(--cos-accent);outline-offset:var(--cos-focus-offset)}
+.collection-controls label{display:inline-flex;align-items:center;gap:var(--cos-space-2);min-height:var(--cos-min-target);overflow-wrap:anywhere}
+.collection-controls input[type=checkbox]{width:1.15rem;height:1.15rem;flex:none;accent-color:var(--cos-accent)}
+.collection-clear-filters[hidden]{display:none!important}
+.collection-controls>.tabs{margin:0;flex-wrap:wrap}
+@media(min-width:601px){.collection-filter-disclosure>summary{display:none}}
+@media(max-width:600px){
+ .collection-controls>input[type=search],.collection-controls>select:first-child{flex:1 1 100%}
+ .collection-filter-disclosure{flex:1 1 100%;border:var(--cos-border) solid var(--cos-divider);border-radius:var(--cos-radius-control);padding:0 var(--cos-space-2);box-sizing:border-box}
+ .collection-filter-disclosure>summary{min-height:var(--cos-min-target);display:list-item;align-content:center;cursor:pointer;color:var(--cos-text-secondary);overflow-wrap:anywhere}
+ .collection-filter-disclosure[open]>.collection-filter-group{padding:0 0 var(--cos-space-2)}
+ .collection-filter-group>select{flex:1 1 10rem}
+ .collection-controls>.tabs{flex:1 1 auto}
+}
+
+/* C07.9g.4e — opt-in navigation/feedback and neutral/contextual dialog chrome.
+   Existing native routes, specialist layouts and Journey internals stay intact. */
+.global-reading-context{border:var(--cos-border) solid var(--cos-divider);border-radius:var(--cos-radius-card);padding:0 var(--cos-space-3);min-width:0}
+.global-reading-context>summary{display:list-item;cursor:pointer;min-height:var(--cos-min-target);padding:var(--cos-space-2) 0;overflow-wrap:anywhere;color:var(--cos-accent)}
+.global-reading-context>summary:focus-visible{outline:var(--cos-focus-width) solid var(--cos-accent);outline-offset:var(--cos-focus-offset)}
+.global-reading-status{padding:var(--cos-space-2) 0;color:var(--cos-text-secondary)}
+.global-reading-status [data-feedback-state="storage-unavailable"]{color:var(--cos-warning)}
+.global-reading-context .wider-consent-panel{margin-bottom:var(--cos-space-2)}
+.companion-library-link{display:inline-flex;align-items:center;min-height:var(--cos-min-target);max-width:100%;overflow-wrap:anywhere}
+[data-navigation-card]{border-color:var(--cos-divider);background:var(--cos-surface);border-radius:var(--cos-radius-card)}
+[data-navigation-card] button{min-height:var(--cos-min-target);border-color:var(--cos-control-boundary)}
+[data-navigation-card="category"]:hover,[data-navigation-card="category"]:focus-visible{border-color:var(--cos-accent)}
+[data-feedback-state="empty-collection"],[data-feedback-state="no-match"],[data-feedback-state="unavailable"],[data-feedback-state="no-current-portrait"]{overflow-wrap:anywhere}
+#detail[data-cos-theme],#art-view[data-cos-theme]{--gold:var(--cos-accent);--line:var(--cos-divider)}
+dialog[data-dialog-frame]{border-radius:var(--cos-radius-dialog)}
+dialog[data-dialog-frame] .dialog-head{border-color:var(--cos-divider)}
+dialog[data-dialog-frame] .dialog-head button{min-height:var(--cos-min-target);border-color:var(--cos-control-boundary)}
+dialog[data-dialog-frame] .dialog-head button:focus-visible{outline:var(--cos-focus-width) solid var(--cos-accent);outline-offset:var(--cos-focus-offset)}
+
+/* C07.9g.4f — integrated editorial roles. Scoped to migrated surfaces;
+   no global reset, no change to Journey, appearance, atlas or SVG geometry.
+   Existing narrow gallery 1.2rem and accepted media/layout exceptions remain. */
+#view .shared-heading h1{font-family:var(--cos-font-title);font-size:var(--cos-type-page);line-height:var(--cos-leading-page)}
+.entry[data-entity-presentation="gallery"] strong{font-size:var(--cos-type-gallery);line-height:var(--cos-leading-gallery)}
+.entry[data-entity-presentation="list"] strong,.search-result-link[data-entity-presentation="result"] strong{font-size:var(--cos-type-entry);line-height:var(--cos-leading-entry)}
+[data-entity-presentation] .small{font-size:var(--cos-type-caption);line-height:var(--cos-leading-caption);color:var(--cos-text-secondary)}
+.entry[data-entity-presentation] .entry-description,.search-result-link[data-entity-presentation="result"] .search-snippet{font-size:var(--cos-type-description);line-height:var(--cos-leading-description)}
+.search-result:has(>.search-result-link[data-entity-presentation]){border-color:var(--cos-divider);border-radius:var(--cos-radius-card);background:var(--cos-surface);padding:var(--cos-space-3)}
+.search-result-link[data-entity-presentation="result"] img{background:var(--cos-media);border-radius:var(--cos-radius-small)}
+[data-navigation-card="category"] strong{font-family:var(--cos-font-title);font-size:var(--cos-type-gallery);line-height:var(--cos-leading-gallery)}
+[data-navigation-card="companion"] h2{font-family:var(--cos-font-title);font-size:var(--cos-type-section);line-height:var(--cos-leading-section)}
+[data-entity-experience]{font-family:var(--cos-font-body);font-size:var(--cos-type-body);line-height:var(--cos-leading-body)}
+[data-entity-experience] .text-fact-group h3{font-family:var(--cos-font-title);font-size:var(--cos-type-subheading);line-height:var(--cos-leading-subheading)}
+.entity-overview[data-entity-experience] .details-list{margin-block:var(--cos-space-6)}
+.entity-related>section,.glossary-row{border-color:var(--cos-divider)}
+.global-reading-status .small{font-size:var(--cos-type-caption);line-height:var(--cos-leading-caption)}
+dialog[data-dialog-frame]{color:var(--cos-text);background:var(--cos-canvas)}
+dialog[data-dialog-frame] .dialog-head{background:var(--cos-canvas)}
+dialog[data-dialog-frame]::backdrop{background:var(--cos-scrim)}
+/* Essential boundaries, not decorative outlines on every card. The accepted
+   control size, pressed text, native state and focus exceptions are retained. */
+.collection-controls select,
+.collection-controls button,
+.collection-controls input[type=search],
+.global-search-form input,
+.global-search-form button,
+.search-pagination button,
+.global-reading-context .reading-row select,
+.global-reading-context .reading-profile-actions button,
+.global-reading-context .wider-consent-panel button,
+[data-navigation-card] button,
+dialog[data-dialog-frame] .dialog-head button,
+#wider-consent[data-dialog-frame]>.tabs>button{min-height:var(--cos-min-target);border-color:var(--cos-control-boundary);border-width:var(--cos-border);border-radius:var(--cos-radius-control)}
+.collection-controls select:hover:not(:disabled),
+.collection-controls button:hover:not(:disabled),
+.collection-controls input[type=search]:hover:not(:disabled),
+.global-search-form input:hover:not(:disabled),
+.global-search-form button:hover:not(:disabled),
+.search-pagination button:hover:not(:disabled),
+.global-reading-context .reading-row select:hover:not(:disabled),
+.global-reading-context .reading-profile-actions button:hover:not(:disabled),
+.global-reading-context .wider-consent-panel button:hover:not(:disabled),
+[data-navigation-card] button:hover:not(:disabled),
+dialog[data-dialog-frame] .dialog-head button:hover:not(:disabled),
+#wider-consent[data-dialog-frame]>.tabs>button:hover:not(:disabled){border-color:var(--cos-accent)}
+.collection-controls button[aria-pressed=true]{border-color:var(--cos-accent);text-decoration:underline}
+.global-search-form input:focus-visible,
+.global-search-form button:focus-visible,
+.search-pagination button:focus-visible,
+.global-reading-context .reading-row select:focus-visible,
+.global-reading-context .reading-profile-actions button:focus-visible,
+.global-reading-context .wider-consent-panel button:focus-visible,
+[data-navigation-card] button:focus-visible,
+#wider-consent[data-dialog-frame]>.tabs>button:focus-visible{outline:var(--cos-focus-width) solid var(--cos-accent);outline-offset:var(--cos-focus-offset)}
+@media(max-width:600px){.entry[data-entity-presentation="gallery"] strong{font-size:1.2rem}}

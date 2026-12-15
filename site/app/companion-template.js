@@ -17,5 +17,14 @@ function resolve(model,workId,invalid=false){if(invalid)return null;const m=work
 function selectSection(config,requested){return config.sections.find(s=>s.key===requested)??config.sections[0]??null;}
 function companionHref(workId){return '#companion/'+workId;}
 function editionsFor(model,workId){return model.editions.filter(e=>!workId||e.workId===workId);}
-window.CosmericaCompanion=Object.freeze({configuration,resolve,selectSection,companionHref,editionsFor});
+// C07.9g.4c: exact legacy fact-presentation adapter, projected inputs only.
+const narrativeFields=[['description','Additional details'],['appearance','Appearance'],['background','Background'],['rank','Rank and office'],['geography','Geography'],['history','History'],['event-time','Event timing'],['culture','Culture'],['language','Language'],['lore','Knowledge and lore']];
+function factPresentation(e){
+ if(!/^[a-z-]+:elantris-/.test(e.id))return {kind:'fields',rows:e.details.map(f=>({label:f.key.replace(/-/g,' '),value:String(f.value)}))};
+ // Preserve accepted state-aware historical placement, exact order and
+ // per-group value deduplication. No new unknown-field or reveal policy.
+ const details=Object.hasOwn(e,'primaryArt')?e.details.map(f=>['description','appearance'].includes(f.key)?{...f,key:'history'}:f):e.details;
+ return {kind:'groups',rows:narrativeFields.map(([key,label])=>({label,values:[...new Set(details.filter(f=>f.key===key).map(f=>String(f.value)))]})).filter(g=>g.values.length)};
+}
+window.CosmericaCompanion=Object.freeze({configuration,resolve,selectSection,companionHref,editionsFor,factPresentation});
 })();

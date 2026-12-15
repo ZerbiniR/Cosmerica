@@ -5,6 +5,46 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefine
 const svgEl=(tag,attrs={})=>{const n=document.createElementNS(NS,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));return n;};
 const btn=(text,action)=>{const n=el('button',text);n.type='button';n.addEventListener('click',action);return n;};
 const select=(label,items,action)=>{const n=el('select');n.setAttribute('aria-label',label);for(const [v,t] of items){const o=el('option',t);o.value=v;n.append(o);}n.addEventListener('change',()=>action(n.value));return n;};
+// C07.9g.4d — presentation-only adaptive capability toolbar.
+ // Hosts own query, options, sorting, layout, matching and result updates.
+ // Filter descriptors reference existing controls; no duplicated values or
+ // state, persisted preferences, generic explorer behavior or new queries.
+ let toolbarViewport=null;
+ function collectionControls(host,{primary=[],filters=[],secondary=[],onReset}){
+  host.classList.add('collection-controls');
+  host.append(...primary);
+  const details=el('details',undefined,'collection-filter-disclosure'),summary=el('summary'),group=el('div',undefined,'collection-filter-group');
+  group.setAttribute('role','group');group.setAttribute('aria-label','Filter controls');
+  const clear=btn('Clear filters',()=>{
+   // Move focus before the now-inactive action disappears.
+   const target=primary[0]??(details.open?filters[0]?.control:summary);
+   target?.focus();for(const {control,defaultValue} of filters){if(control.type==='checkbox')control.checked=defaultValue;else control.value=defaultValue;}
+   onReset();refresh();
+  });clear.className='collection-clear-filters';clear.hidden=true;
+  function refresh(){
+   const active=filters.filter(({control,defaultValue})=>(control.type==='checkbox'?control.checked:control.value)!==defaultValue).length;
+   summary.textContent='Filters · '+active+' active';
+   if(active===0&&document.activeElement===clear)(primary[0]??(details.open?filters[0]?.control:summary))?.focus();
+   clear.hidden=active===0;
+  }
+  if(filters.length){
+   details.open=true;details.append(summary,group);for(const {node,control} of filters)group.append(node??control);
+   host.append(details,clear);
+   // Default expanded for current workflows; narrow users may collapse.
+   // At wider widths always expose controls without a redundant disclosure.
+   if(!toolbarViewport){
+    toolbarViewport=window.matchMedia('(max-width:600px)');
+    toolbarViewport.addEventListener('change',event=>{
+     if(event.matches)return;
+     for(const d of document.querySelectorAll('.collection-filter-disclosure')){
+      const focused=d.firstElementChild===document.activeElement;d.open=true;
+      if(focused)d.querySelector('select,input,button')?.focus();
+     }
+    });
+   }
+  }
+  host.append(...secondary);refresh();return Object.freeze({refresh});
+ }
 function camera(svg,box,frame,onZoom=()=>{}){
  let x=box.x,y=box.y,z=1,touchNavigation=false;const pointers=new Map(),status=el('span','100%','small'),controls=el('div',undefined,'explorer-controls');
  const apply=()=>{z=Math.max(1,Math.min(6,z));const w=box.w/z,h=box.h/z;x=Math.max(box.x,Math.min(box.x+box.w-w,x));y=Math.max(box.y,Math.min(box.y+box.h-h,y));svg.setAttribute('viewBox',[x,y,w,h].join(' '));status.textContent=Math.round(z*100)+'%';onZoom(z);};
@@ -116,12 +156,13 @@ function directedNetwork(m,entities,open,initialId=null){
  const filter=select('Relationship type',[['','All types'],...types.map(t=>[t,t])],draw);
  const direction=m.module==='elantris'?select('Relationship direction',[['','Either direction'],['outgoing','Outgoing'],['incoming','Incoming']],draw):null;
  if(ids.includes(initialId))finder.value=initialId;
- function draw(){if(direction){direction.disabled=!finder.value;if(!finder.value)direction.value='';}const edges=m.edges.filter(e=>(!finder.value||e.fromId===finder.value||e.toId===finder.value)&&(!filter.value||e.type===filter.value)&&(!direction?.value||direction.value==='outgoing'&&e.fromId===finder.value||direction.value==='incoming'&&e.toId===finder.value));
+ const toolbar=collectionControls(controls,{primary:[finder],filters:[{control:filter,defaultValue:''},...(direction?[{control:direction,defaultValue:''}]:[])],onReset:draw});
+ function draw(){if(direction){direction.disabled=!finder.value;if(!finder.value)direction.value='';}toolbar.refresh();const edges=m.edges.filter(e=>(!finder.value||e.fromId===finder.value||e.toId===finder.value)&&(!filter.value||e.type===filter.value)&&(!direction?.value||direction.value==='outgoing'&&e.fromId===finder.value||direction.value==='incoming'&&e.toId===finder.value));
  count.textContent=edges.length+' visible relationships';results.replaceChildren();
  if(!edges.length){results.append(el('p','No matching relationships.','muted'));return;}
  for(const e of edges){const row=el('article',undefined,'link-row');row.append(btn(entities.get(e.fromId).name,()=>open(e.fromId)),el('span',' → '+e.type+' → '),btn(entities.get(e.toId).name,()=>open(e.toId)));if(e.description)row.append(el('p',e.description));results.append(row);}
  }
- controls.append(finder,filter);if(direction)controls.append(direction);root.append(el('p','Directed relationships supported by the selected reading checkpoint. Filter by entry or relationship type.','small'),controls,count,results);draw();return root;
+ root.append(el('p','Directed relationships supported by the selected reading checkpoint. Filter by entry or relationship type.','small'),controls,count,results);draw();return root;
 }
 // Broad periods from visible event-time facts; no exact order or absolute calendar inferred.
 const periods=['Historical background','Reod and aftermath','Main narrative','Conflict and resolution','Timing not established'];
@@ -140,8 +181,9 @@ function relativeTimeline(m,entities,open){
  const root=el('section',undefined,'explorer-frame relative-timeline'),controls=el('div',undefined,'explorer-controls'),results=el('div'),count=el('p',undefined,'small'),entries=timelineEntries(m,entities),query=el('input');
  query.type='search';query.placeholder='Search history';query.setAttribute('aria-label','Search history');count.setAttribute('role','status');
  const filter=select('Historical period',[['','All periods'],...periods.filter(p=>entries.some(e=>e.period===p)).map(p=>[p,p])],draw);
- function draw(){const q=query.value.trim().toLowerCase().split(/\s+/).filter(Boolean),matches=entries.filter(e=>(!filter.value||e.period===filter.value)&&q.every(word=>e.text.includes(word)));count.textContent=matches.length+' / '+entries.length+' documented events';results.replaceChildren();for(const period of periods){const group=matches.filter(e=>e.period===period);if(!group.length)continue;const section=el('div',undefined,'timeline-period');section.append(el('h3',period));for(const e of group){const row=el('article',undefined,'timeline-event'),b=btn(e.name,()=>open(e.id));row.append(b);if(e.time)row.append(el('p',e.time,'small'));if(e.description)row.append(el('p',e.description));section.append(row);}results.append(section);}if(!matches.length)results.append(el('p',entries.length?'No matching events.':'No documented events at this reading checkpoint.','muted'));}
- query.addEventListener('input',draw);controls.append(query,filter);root.append(el('p','Events are grouped by their documented relative timing. Within a period, entries are alphabetical, not a precise sequence; overlapping events may share a period.','small'),controls,count,results);draw();return root;
+ const toolbar=collectionControls(controls,{primary:[query],filters:[{control:filter,defaultValue:''}],onReset:draw});
+ function draw(){toolbar.refresh();const q=query.value.trim().toLowerCase().split(/\s+/).filter(Boolean),matches=entries.filter(e=>(!filter.value||e.period===filter.value)&&q.every(word=>e.text.includes(word)));count.textContent=matches.length+' / '+entries.length+' documented events';results.replaceChildren();for(const period of periods){const group=matches.filter(e=>e.period===period);if(!group.length)continue;const section=el('div',undefined,'timeline-period');section.append(el('h3',period));for(const e of group){const row=el('article',undefined,'timeline-event'),b=btn(e.name,()=>open(e.id));row.append(b);if(e.time)row.append(el('p',e.time,'small'));if(e.description)row.append(el('p',e.description));section.append(row);}results.append(section);}if(!matches.length)results.append(el('p',entries.length?'No matching events.':'No documented events at this reading checkpoint.','muted'));}
+ query.addEventListener('input',draw);root.append(el('p','Events are grouped by their documented relative timing. Within a period, entries are alphabetical, not a precise sequence; overlapping events may share a period.','small'),controls,count,results);draw();return root;
 }
-window.CosmericaExplorers=Object.freeze({mapExplorer,graphExplorer,worldExplorer,geographyDirectory,directedNetwork,timelineEntries,relativeTimeline});
+window.CosmericaExplorers=Object.freeze({mapExplorer,graphExplorer,worldExplorer,geographyDirectory,directedNetwork,timelineEntries,relativeTimeline,collectionControls});
 })();

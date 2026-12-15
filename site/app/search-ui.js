@@ -13,7 +13,7 @@ function filterOptions(model){
 }
 function createState(){return {query:'',type:'',workId:'',fuzzy:false,offset:0};}
 function reconcile(state,model){const options=filterOptions(model);return {...state,type:options.types.some(t=>t.id===state.type)?state.type:'',workId:options.works.some(w=>w.id===state.workId)?state.workId:'',offset:0};}
-function create({host,session,getModel,onSearch,onEntity}){
+function create({host,session,getModel,presentEntity,feedbackState,onSearch,onEntity}){
  let state=createState(),items=[],active=-1,suppress=false,renderResults=null;
  const form=el('form',undefined,'global-search-form');form.setAttribute('role','search');form.setAttribute('aria-label','Global search');
  const input=el('input');input.type='search';input.id='global-search-input';input.placeholder='Search Cosmerica';input.maxLength=240;input.autocomplete='off';input.setAttribute('aria-label','Search Cosmerica');input.setAttribute('role','combobox');input.setAttribute('aria-autocomplete','list');input.setAttribute('aria-controls','global-search-suggestions');input.setAttribute('aria-expanded','false');
@@ -46,17 +46,16 @@ function create({host,session,getModel,onSearch,onEntity}){
  type.setAttribute('aria-label','Result type');work.setAttribute('aria-label','Literary work');fuzzy.type='checkbox';fuzzy.checked=state.fuzzy;fuzzyLabel.append(fuzzy);
  const model=getModel(),options=filterOptions(model);
  for(const [control,entries,all] of [[type,options.types,'All types'],[work,options.works,'All works']]){const opt=el('option',all);opt.value='';control.append(opt);for(const entry of entries){const o=el('option',entry.label);o.value=entry.id;control.append(o);}}
- type.value=state.type;work.value=state.workId;count.setAttribute('role','status');filters.append(type,work,fuzzyLabel);container.append(filters,count,results,paging);
+ type.value=state.type;work.value=state.workId;count.setAttribute('role','status');const toolbar=window.CosmericaExplorers.collectionControls(filters,{filters:[{control:type,defaultValue:''},{control:work,defaultValue:''},{control:fuzzy,node:fuzzyLabel,defaultValue:false}],onReset:()=>{state={...state,type:'',workId:'',fuzzy:false,offset:0};update(true);}});container.append(filters,count,results,paging);
  function update(resetFilters=false){
   if(resetFilters){type.value=state.type;work.value=state.workId;fuzzy.checked=state.fuzzy;}
-  const m=getModel(),q=state.query.trim(),r=session.query(q,{type:state.type,workId:state.workId,fuzzy:state.fuzzy,limit:PAGE,offset:state.offset});
+  toolbar.refresh();const m=getModel(),q=state.query.trim(),r=session.query(q,{type:state.type,workId:state.workId,fuzzy:state.fuzzy,limit:PAGE,offset:state.offset});
   results.replaceChildren();paging.replaceChildren();count.textContent=q?r.total+' matching '+(r.total===1?'entry':'entries'):'Enter a name, term or subject to search.';
-  if(!q)return;if(!r.total){results.append(el('p','No matching entries at the current reading checkpoint.','notice'));return;}
+  count.dataset.feedbackState=q?'result-count':'initial-search';if(!q)return;if(!r.total){results.append(feedbackState('no-match','No matching entries at the current reading checkpoint.','notice'));return;}
   for(const item of r.results){const e=m.entities.get(item.targetId);if(!e||item.relatedId&&!m.entities.has(item.relatedId))continue;
-   const row=el('article',undefined,'search-result'),a=link('',item.href);a.className='search-result-link';a.setAttribute('aria-label',item.title+' · '+(labels[item.type]??item.type));
-   const portrait=Object.hasOwn(e,'primaryArt')?e.primaryArt:e.art[0];if(item.kind!=='relationship'&&portrait){const img=el('img');img.src=window.CosmericaAssetURL?.(portrait.path)??portrait.path;img.alt='';img.loading='lazy';img.decoding='async';a.append(img);}
-   const copy=el('span',undefined,'search-result-copy');copy.append(el('span',labels[item.type]??item.type,'small'),el('strong',item.title));if(item.snippet)copy.append(el('span',item.snippet,'search-snippet'));
-   const names=item.workIds.map(id=>m.entities.get(id)?.name).filter(Boolean);if(names.length)copy.append(el('span',names.join(' · '),'small'));a.append(copy);row.append(a);
+   const row=el('article',undefined,'search-result'),a=link('',item.href);a.className='search-result-link';
+   const classification=labels[item.type]??item.type,names=item.workIds.map(id=>m.entities.get(id)?.name).filter(Boolean);
+   row.append(presentEntity(a,e,{variant:'result',title:item.title,classification,excerpt:item.snippet,workNames:names,includeMedia:item.kind!=='relationship',accessibleName:item.title+' · '+classification}));
    if(item.kind==='relationship'&&item.relatedId)row.append(link('Open '+m.entities.get(item.relatedId).name,'#entity/'+item.relatedId));
    if(item.kind==='glossary'&&item.workIds.length){const workId=item.workIds.find(id=>m.modules.some(x=>x.workId===id&&x.sections.glossary?.some(g=>g.id===item.targetId&&g.name===item.title)));if(workId){const go=link('Open glossary entry','#glossary/'+workId+'/'+item.targetId);go.setAttribute('aria-label','Open glossary entry: '+item.title);row.append(go);}}
    results.append(row);

@@ -1,0 +1,180 @@
+'use strict';
+(()=>{
+// Edition adapters supply presentation only. The host owns persistence and spoiler projection.
+const profileAPI=window.CosmericaReadingProfile;
+const registry=new Map([
+ ['edition:elantris-2015',Object.freeze({
+  editionId:'edition:elantris-2015',workId:'work:elantris',title:'Elantris',prefix:'reading-elantris',theme:'sel',
+  modes:Object.freeze([{id:'story',label:'Key events'},{id:'chapter',label:'Chapters'}]),
+  precisionLabel:'Last completed chapter',
+  groups:Object.freeze([['Before reading / Prologue',0,1],['Part One · Chapters 1–27',2,28],['Part Two · Chapters 28–54',29,55],['Part Three · Chapters 55–63',56,64],['Epilogue',65,65]]),
+  shortcuts:Object.freeze([{key:'prologue',label:'Select completed prologue',checkpointId:'checkpoint:elantris-2015-prologue'}]),
+  stages:edition=>profileAPI.milestones(edition)
+ })],
+ ['edition:white-sand-graphic-audio',Object.freeze({
+  "editionId": "edition:white-sand-graphic-audio",
+  "workId": "work:white-sand",
+  "title": "White Sand",
+  "prefix": "reading-white-sand",
+  "theme": "taldain",
+  "modes": [
+    {
+      "id": "story",
+      "label": "Key events"
+    }
+  ],
+  "groups": [],
+  "shortcuts": [],
+  "stages": [
+    {
+      "checkpointId": "checkpoint:white-sand-ga-start",
+      "order": 0,
+      "safeLabel": "Before listening",
+      "revealedLabel": "Not started",
+      "cue": null
+    },
+    {
+      "checkpointId": "checkpoint:white-sand-ga-v1",
+      "order": 1,
+      "safeLabel": "Volume 1",
+      "revealedLabel": "The Diem after the ambush",
+      "cue": "Kenton survives the attack on the Sand Masters and forms an unlikely alliance with Khriss."
+    },
+    {
+      "checkpointId": "checkpoint:white-sand-ga-v2",
+      "order": 2,
+      "safeLabel": "Volume 2",
+      "revealedLabel": "A struggle to protect the Diem",
+      "cue": "Kenton must use diplomacy to defend the remaining Sand Masters while facing opposition from the ruling council and threats from assassins."
+    },
+    {
+      "checkpointId": "checkpoint:white-sand-ga-v3",
+      "order": 3,
+      "safeLabel": "Volume 3",
+      "revealedLabel": "The final struggle",
+      "cue": "Kenton confronts enemies within the guild and seeks the truth behind the ambush that killed his father."
+    }
+  ],
+  "editionLabel": "GraphicAudio edition"
+})]
+]);
+const adapterFor=edition=>registry.get(edition?.id)??null;
+const supports=edition=>Boolean(adapterFor(edition));
+const text=v=>typeof v==='string'&&v.trim().length>0;
+function canonical(edition){
+ if(!Array.isArray(edition?.checkpoints)||!edition.checkpoints.length)return null;
+ if(edition.checkpoints.some(c=>!c||!text(c.id)||!text(c.label)||!Number.isInteger(c.order)||c.order<0))return null;
+ const ordered=[...edition.checkpoints].sort((a,b)=>a.order-b.order);
+ if(ordered[0].order!==0||new Set(ordered.map(c=>c.id)).size!==ordered.length||new Set(ordered.map(c=>c.order)).size!==ordered.length)return null;
+ return ordered;
+}
+function validated(edition,adapter,ordered){
+ if(!adapter||adapter.editionId!==edition.id||adapter.workId!==edition.workId||!text(adapter.title)||!text(adapter.prefix)||!/^reading-[a-z0-9-]+$/.test(adapter.prefix)||!text(adapter.theme))return null;
+ const {modes,groups=[],shortcuts=[]}=adapter;
+ if(!Array.isArray(shortcuts)||!Array.isArray(groups))return null;
+ if(!Array.isArray(modes)||!modes.length||modes.some(m=>!m||!['story','chapter'].includes(m.id)||!text(m.label))||new Set(modes.map(m=>m.id)).size!==modes.length)return null;
+ const hasStory=modes.some(m=>m.id==='story'),hasExact=modes.some(m=>m.id==='chapter');
+ let stages=[];if(hasStory){
+  try{stages=typeof adapter.stages==='function'?adapter.stages(edition):adapter.stages;}catch{return null;}
+  if(!Array.isArray(stages)||!stages.length||stages.some((s,i)=>!s||!text(s.safeLabel)||!text(s.revealedLabel)||!(s.cue==null||text(s.cue))||!ordered.some(c=>c.id===s.checkpointId&&c.order===s.order)||(i>0&&stages[i-1].order>=s.order))||stages[0].order!==0)return null;
+ }else if(shortcuts.length)return null;
+ if(!Array.isArray(shortcuts)||shortcuts.some(s=>!s||!text(s.label)||!text(s.key)||! /^[a-z0-9-]+$/.test(s.key)||!ordered.some(c=>c.id===s.checkpointId))||new Set(shortcuts.map(s=>s.key)).size!==shortcuts.length)return null;
+ if(!hasExact&&ordered.some(c=>!stages.some(s=>s.checkpointId===c.id)&&!shortcuts.some(s=>s.checkpointId===c.id)))return null;
+ if(!Array.isArray(groups)||groups.some(g=>!Array.isArray(g)||g.length!==3||!text(g[0])||!Number.isInteger(g[1])||!Number.isInteger(g[2])||g[1]>g[2]))return null;
+ if(groups.length&&(!hasExact||ordered.some(c=>groups.filter(g=>c.order>=g[1]&&c.order<=g[2]).length!==1)||groups.some(g=>!ordered.some(c=>c.order>=g[1]&&c.order<=g[2]))))return null;
+ if(hasExact&&!text(adapter.precisionLabel))return null;
+ return {...adapter,modes,groups,shortcuts,stages};
+}
+function resolve(edition,checkpoint,adapter=adapterFor(edition)){
+ if(!adapter)return null;const ordered=canonical(edition);if(!ordered)return null;
+ const valid=validated(edition,adapter,ordered);
+ const config=valid??{title:edition.label,prefix:/^reading-[a-z0-9-]+$/.test(adapter.prefix??'')?adapter.prefix:'reading-'+edition.id.replace(/[^a-z0-9-]/g,'-'),theme:['sel','taldain'].includes(adapter.theme)?adapter.theme:'default',modes:[{id:'chapter',label:'Exact checkpoints'}],precisionLabel:'Last completed checkpoint',groups:[],shortcuts:[],stages:[]};
+ const actual=ordered.find(c=>c.id===checkpoint)??ordered[0],stages=config.stages,index=stages.filter(s=>s.order<=actual.order).length-1;
+ const options=stages.map(s=>({checkpointId:s.checkpointId,order:s.order,label:s.order<=actual.order?s.revealedLabel:s.safeLabel,reached:s.order<=actual.order,cue:s.order<=actual.order?s.cue??null:null,hasCue:text(s.cue)}));
+ // Do not return unreached cue strings through the presentation view.
+ const {stages:discarded,...presentation}=config;
+ return {config:presentation,ordered,actual,index,exact:index>=0&&options[index].order===actual.order,options,fallback:!valid};
+}
+function preview(edition,checkpoint,confirmed,adapter=adapterFor(edition)){
+ if(confirmed!==true)return null;const ordered=canonical(edition);if(!ordered)return null;
+ return validated(edition,adapter,ordered)?.stages.find(s=>s.checkpointId===checkpoint)?.cue??null;
+}
+function create({getCheckpoint,onApply,getAdapter=adapterFor}){
+ const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=String(value);if(cls)n.className=cls;return n;};
+ const button=(value,fn,cls)=>{const n=el('button',value,cls);n.type='button';n.addEventListener('click',fn);return n;};
+ const journeyDialog=el('dialog',undefined,'journey-dialog');journeyDialog.id='reading-journey-dialog';journeyDialog.setAttribute('aria-labelledby','journey-title');document.body.append(journeyDialog);
+ let journey=null;const notices=new Map();
+ const restoreFocus=id=>{if(!id)return;const target=document.getElementById(id);if(!target)return;const closed=target.closest('#global-reading-context:not([open])');(closed?.querySelector('summary')??target).focus({preventScroll:true});};
+ function close({external=false}={}){
+  const j=journey;if(!j&&!journeyDialog.open)return null;
+  const opener=j?j.progress.config.prefix+'-open':null;
+  if(external&&j)notices.set(j.edition.id,'Reading progress changed in another tab. Reopen the editor to update the new saved position.');
+  journey=null;journeyDialog.replaceChildren();if(journeyDialog.open)journeyDialog.close();return opener;
+ }
+ function dismissJourney(){restoreFocus(close());}
+ journeyDialog.addEventListener('cancel',event=>{event.preventDefault();dismissJourney();});
+ journeyDialog.addEventListener('click',event=>{if(event.target!==journeyDialog)return;const r=journeyDialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dismissJourney();});
+function summary(e){
+ const progress=resolve(e,getCheckpoint(e.id),getAdapter(e));if(!progress)return null;const {config}=progress,prefix=config.prefix;
+ const root=el('section',undefined,'milestone-reading journey-summary'),info=el('div'),summary=el('p',progress.actual.label,'journey-position');
+ root.dataset.journeyTheme=config.theme;root.setAttribute('aria-label',config.title+' reading progress');summary.id=prefix+'-position';summary.dataset.checkpoint=progress.actual.id;
+ summary.setAttribute('role','status');info.append(el('strong',config.title+' reading progress'),summary);if(config.editionLabel)info.append(el('p',config.editionLabel,'small'));if(progress.index>=0)info.append(el('p',(progress.exact?'Story milestone: ':'Last reached milestone: ')+progress.options[progress.index].label,'small'));if(progress.fallback)info.append(el('p','Story milestone mapping is unavailable. Use an exact checkpoint.','small'));
+ const open=button('Update reading progress',()=>openJourney(e),'journey-open');open.id=prefix+'-open';open.setAttribute('aria-haspopup','dialog');
+ root.append(info,open);if(notices.has(e.id)){const notice=el('p',notices.get(e.id),'small');notice.setAttribute('role','status');root.append(notice);notices.delete(e.id);}return root;
+}
+function openJourney(e){
+ close();const progress=resolve(e,getCheckpoint(e.id),getAdapter(e));if(!progress)return;
+ journey={edition:e,progress,draft:progress.actual.id,mode:progress.config.modes[0].id,cue:'hidden'};
+ journeyDialog.id=progress.config.prefix+'-dialog';journeyDialog.dataset.journeyTheme=progress.config.theme;renderJourney();journeyDialog.showModal();document.getElementById(progress.config.prefix+'-cancel')?.focus({preventScroll:true});
+}
+function renderJourney(focusId){
+ const j=journey;if(!j)return;const {edition:e,progress}=j,{config,ordered}=progress,prefix=config.prefix;
+ const draft=ordered.find(c=>c.id===j.draft),draftIndex=ordered.findIndex(c=>c.id===j.draft);if(!draft){dismissJourney();return;}
+ const oldScroll=journeyDialog.querySelector('.journey-body')?.scrollTop??0;
+ journeyDialog.replaceChildren();
+ const head=el('header',undefined,'journey-head'),title=el('h2','Update reading progress');title.id='journey-title';const close=button('Close',dismissJourney);close.id='journey-close';head.append(title,close);
+ const savedPosition=el('p','Saved position: '+progress.actual.label,'small');savedPosition.id='journey-saved';
+ const modes=el('div',undefined,'journey-modes');modes.setAttribute('role','group');modes.setAttribute('aria-label','Reading navigation');
+ const switchMode=mode=>{if(!config.modes.some(m=>m.id===mode))return;j.mode=mode;j.cue='hidden';renderJourney('journey-mode-'+mode);};
+ for(const {id:mode,label} of config.modes){const b=button(label,()=>switchMode(mode));b.id='journey-mode-'+mode;b.setAttribute('aria-pressed',String(j.mode===mode));modes.append(b);}
+ const body=el('div',undefined,'journey-body');
+ function choose(id,focus){if(!ordered.some(c=>c.id===id))return;j.draft=id;j.cue='hidden';renderJourney(focus);}
+ if(j.mode==='story'){
+  const list=el('ol',undefined,'journey-stages');list.id=prefix+'-milestone';
+  for(const [index,stage] of progress.options.entries()){
+   const li=el('li'),cp=ordered.find(c=>c.id===stage.checkpointId),b=button('',()=>choose(cp.id,'journey-stage-'+index),'journey-stage');b.id='journey-stage-'+index;b.dataset.checkpoint=cp.id;b.setAttribute('aria-pressed',String(j.draft===cp.id));
+   const marker=el('span',stage.reached?'✓':'○','journey-marker');marker.setAttribute('aria-hidden','true');const labels=el('span',undefined,'journey-stage-label');labels.append(el('strong',stage.label),el('span',cp.label+' · '+(cp.id===progress.actual.id?'Saved position':stage.reached?'Reached':'Not reached')+(j.draft===cp.id?' · Selected':''),'small'));b.append(marker,labels);li.append(b);list.append(li);
+   if(progress.actual.order>stage.order&&progress.actual.order<(progress.options[index+1]?.order??Infinity)){const current=el('li','You are here · '+progress.actual.label,'journey-here');list.append(current);}
+  }
+  body.append(list);for(const shortcut of config.shortcuts){const id=prefix+'-'+shortcut.key,b=button(shortcut.label,()=>choose(shortcut.checkpointId,id));b.id=id;body.append(b);}
+  const stage=progress.options.find(s=>s.checkpointId===draft.id);
+  const cuePanel=el('div',undefined,'milestone-confirmation');cuePanel.id=prefix+'-preview';
+  if(stage?.reached&&stage.cue)cuePanel.append(el('p',stage.cue,'small'));
+  if(stage&&!stage.reached&&stage.hasCue){
+   if(j.cue==='hidden'){const cue=button('Show story cue (may contain spoilers)',()=>{j.cue='warning';renderJourney('journey-hide-cue');});cue.id=prefix+'-cue';cuePanel.append(cue);}
+   else if(j.cue==='warning'){cuePanel.append(el('p','This cue may reveal an event you have not read. Your reading progress will not change.'));const hide=button('Keep cue hidden',()=>{j.cue='hidden';renderJourney(prefix+'-cue');});hide.id='journey-hide-cue';const reveal=button('Reveal this cue',()=>{j.cue='shown';renderJourney('journey-revealed-cue');});cuePanel.append(hide,reveal);}
+   else if(j.cue==='shown'){const text=el('p',preview(e,draft.id,true,getAdapter(e))??'');text.id='journey-revealed-cue';text.tabIndex=-1;const hide=button('Hide cue',()=>{j.cue='hidden';renderJourney(prefix+'-cue');});cuePanel.append(text,hide);}
+  }
+  body.append(cuePanel);
+ }else{
+  const label=el('label',config.precisionLabel),select=el('select');select.id='reading-'+e.id.replace(/[^a-z0-9-]/g,'-');label.htmlFor=select.id;
+  const appendOption=(host,cp)=>{const op=el('option',cp.label);op.value=cp.id;host.append(op);};
+  if(config.groups.length){for(const [name,min,max] of config.groups){const g=el('optgroup');g.label=name;for(const cp of ordered.filter(c=>c.order>=min&&c.order<=max))appendOption(g,cp);select.append(g);}}else for(const cp of ordered)appendOption(select,cp);
+  select.value=draft.id;select.addEventListener('change',()=>choose(select.value,select.id));body.append(label,select);
+  const controls=el('div',undefined,'journey-stepper'),prev=button('Previous checkpoint',()=>choose(ordered[draftIndex-1].id,'journey-prev')),next=button('Next checkpoint',()=>choose(ordered[draftIndex+1].id,'journey-next'));prev.id='journey-prev';next.id='journey-next';prev.disabled=draftIndex===0;next.disabled=draftIndex===ordered.length-1;controls.append(prev,next);body.append(controls);
+ }
+ const footer=el('footer',undefined,'journey-footer'),target=el('p','Proposed position: '+draft.label);target.id='journey-draft';const advancing=draft.order>progress.actual.order,changed=draft.id!==progress.actual.id;
+ const consequence=el('p',!changed?'No change to saved reading progress.':advancing?'Applying will reveal information through this checkpoint.':'Applying will hide later information and disable wider-Cosmere spoilers if enabled.','small');
+ const actions=el('div',undefined,'journey-actions'),cancel=button('Cancel',dismissJourney),apply=button('Apply reading progress',()=>{
+  if(journey!==j||!changed)return;
+  const id=j.draft;if(!ordered.some(c=>c.id===id))return;
+  onApply(e,id);
+ },'journey-apply');cancel.id=prefix+'-cancel';apply.id=prefix+'-confirm';apply.disabled=!changed;actions.append(cancel,apply);footer.append(target,consequence,actions);
+ journeyDialog.append(head,savedPosition);if(config.modes.length>1)journeyDialog.append(modes);journeyDialog.append(body,footer);body.scrollTop=oldScroll;
+ if(focusId){const focus=document.getElementById(focusId);if(focus?.disabled)body.querySelector('select')?.focus({preventScroll:true});else focus?.focus({preventScroll:true});}
+}
+
+ return Object.freeze({summary,close,restoreFocus,supports:e=>Boolean(getAdapter(e))});
+}
+window.CosmericaReadingJourney=Object.freeze({supports,resolve,preview,create});
+})();

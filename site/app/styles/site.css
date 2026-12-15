@@ -4,3 +4,59 @@
 .masthead>*{min-width:0}.masthead nav{flex-wrap:wrap;align-items:center}.masthead nav a{display:inline-flex;align-items:center;min-height:44px}.brand{overflow-wrap:anywhere}.module>span{min-width:0}.module>span:not(.module-icon){overflow-wrap:anywhere}.hero h1{font-size:clamp(2.35rem,9vw,6rem);overflow-wrap:anywhere}.hero p,h2,h3,footer{overflow-wrap:anywhere}
 @media(max-width:540px){.masthead{flex-wrap:wrap;gap:.35rem;padding:.75rem 1rem}.masthead nav{gap:.25rem 1rem;flex:1 1 100%}.hero{padding:2rem 0}.hero p:not(.eyebrow){font-size:1rem}.module{align-items:flex-start}}
 @media(max-height:480px) and (orientation:landscape){.hero{padding:1.2rem 0}.hero svg{width:64px;height:64px}}
+
+/* C07.9g.4a — additive, scoped semantic tokens.
+   Existing selectors and legacy variables remain unchanged. Consumers opt in
+   in later approved component batches; do not replace specialist palettes. */
+:root{
+ --cos-canvas:#191b1c;--cos-surface:#232626;--cos-media:#141616;
+ --cos-text:#f2ebdd;--cos-text-secondary:#bfb6a7;
+ --cos-warning:#e2bc78;--cos-error:#efb0a9;--cos-success:#95d7b6;--cos-scrim:#000b;
+ --cos-accent:#d3b77e;--cos-divider:#524b3e;--cos-control-boundary:#827b6e;--cos-journey-accent:#d3b77e;
+ --cos-font-title:Georgia,serif;--cos-font-body:system-ui,sans-serif;
+ --cos-type-eyebrow:.75rem;--cos-leading-eyebrow:1.4;
+ --cos-type-caption:.85rem;--cos-leading-caption:1.45;
+ --cos-type-metadata:.875rem;--cos-leading-metadata:1.45;
+ --cos-type-description:.9rem;--cos-leading-description:1.5;
+ --cos-type-body:1rem;--cos-leading-body:1.6;
+ --cos-type-entry:1.25rem;--cos-leading-entry:1.3;
+ --cos-type-gallery:1.35rem;--cos-leading-gallery:1.3;
+ --cos-type-subheading:1.35rem;--cos-leading-subheading:1.3;
+ --cos-type-section:clamp(1.75rem,3vw,2rem);--cos-leading-section:1.25;
+ --cos-type-page:clamp(2rem,5vw,3.8rem);--cos-leading-page:1.15;
+ --cos-space-1:.25rem;--cos-space-2:.5rem;--cos-space-3:.75rem;--cos-space-4:1rem;
+ --cos-space-6:1.5rem;--cos-space-8:2rem;--cos-space-12:3rem;--cos-space-16:4rem;
+ --cos-radius-small:4px;--cos-radius-control:6px;--cos-radius-card:8px;--cos-radius-dialog:10px;
+ --cos-border:1px;--cos-focus-width:3px;--cos-focus-offset:3px;--cos-min-target:44px;--cos-main-max:68rem;
+}
+/* Explicit scopes reset unknown themes to neutral. The existing companion
+   scope exposes only new tokens; accepted --gold/--line overrides stay intact.
+   Dialog hosts will receive data-cos-theme from their controller in .4e/.4f. */
+:where([data-cos-theme],[data-companion-theme]){
+ --cos-accent:#d3b77e;--cos-divider:#524b3e;--cos-control-boundary:#827b6e;--cos-journey-accent:#d3b77e;
+}
+:where([data-companion-theme="taldain"]:not([data-cos-theme]),[data-cos-theme="taldain"]){
+ --cos-journey-accent:#c49a60;
+}
+:where([data-companion-theme="sel"]:not([data-cos-theme]),[data-cos-theme="sel"]){
+ --cos-accent:#95d7b6;--cos-divider:#456257;--cos-control-boundary:#668a7c;--cos-journey-accent:#65b99a;
+}
+/* Opt-in functional boundaries only. No existing control is opted in here.
+   Semantic pressed/disabled/current behavior belongs to its host. */
+:where(button,input,select,textarea)[data-cos-control]{
+ border-color:var(--cos-control-boundary);
+ border-width:var(--cos-border);
+ border-radius:var(--cos-radius-control);
+ min-height:var(--cos-min-target);
+}
+:where(button,input,select,textarea)[data-cos-control]:hover:not(:disabled){
+ border-color:var(--cos-accent);
+}
+:where(button,input,select,textarea)[data-cos-control]:focus-visible{
+ outline:var(--cos-focus-width) solid var(--cos-accent);
+ outline-offset:var(--cos-focus-offset);
+}
+:where(button)[data-cos-control][aria-pressed="true"]{
+ border-color:var(--cos-accent);
+ text-decoration:underline;
+}
