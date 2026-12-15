@@ -107,7 +107,7 @@ function create({getCheckpoint,onApply,getAdapter=adapterFor}){
  const restoreFocus=id=>{if(!id)return;const target=document.getElementById(id);if(!target)return;const closed=target.closest('#global-reading-context:not([open])');(closed?.querySelector('summary')??target).focus({preventScroll:true});};
  function close({external=false}={}){
   const j=journey;if(!j&&!journeyDialog.open)return null;
-  const opener=j?j.progress.config.prefix+'-open':null;
+  const opener=j?j.openerId:null;
   if(external&&j)notices.set(j.edition.id,'Reading progress changed in another tab. Reopen the editor to update the new saved position.');
   journey=null;journeyDialog.replaceChildren();if(journeyDialog.open)journeyDialog.close();return opener;
  }
@@ -122,9 +122,9 @@ function summary(e,{compact=false}={}){
  const open=button('Update reading progress',()=>openJourney(e),'journey-open');open.id=prefix+'-open';open.setAttribute('aria-haspopup','dialog');
  root.append(info,open);if(notices.has(e.id)){const notice=el('p',notices.get(e.id),'small');notice.setAttribute('role','status');root.append(notice);notices.delete(e.id);}return root;
 }
-function openJourney(e){
+function openJourney(e,openerId){
  close();const progress=resolve(e,getCheckpoint(e.id),getAdapter(e));if(!progress)return;
- journey={edition:e,progress,draft:progress.actual.id,mode:progress.config.modes[0].id,cue:'hidden'};
+ journey={edition:e,progress,openerId:openerId??progress.config.prefix+'-open',draft:progress.actual.id,mode:progress.config.modes[0].id,cue:'hidden'};
  journeyDialog.id=progress.config.prefix+'-dialog';journeyDialog.dataset.journeyTheme=progress.config.theme;renderJourney();journeyDialog.showModal();document.getElementById(progress.config.prefix+'-cancel')?.focus({preventScroll:true});
 }
 function renderJourney(focusId){
@@ -174,7 +174,58 @@ function renderJourney(focusId){
  if(focusId){const focus=document.getElementById(focusId);if(focus?.disabled)body.querySelector('select')?.focus({preventScroll:true});else focus?.focus({preventScroll:true});}
 }
 
- return Object.freeze({summary,close,restoreFocus,supports:e=>Boolean(getAdapter(e))});
+ return Object.freeze({summary,open:openJourney,close,restoreFocus,supports:e=>Boolean(getAdapter(e))});
 }
-window.CosmericaReadingJourney=Object.freeze({supports,resolve,preview,create});
+// A single quick-access surface uses the existing host-owned editor and positions.
+function quickAccess({editor,getEditions,getCheckpoint,getCurrentWork=()=>null,profileHref,getStorageStatus=()=>''}){
+ const trigger=document.getElementById('reading-quick-trigger');if(!trigger)return {close(){}};
+ const dialog=document.createElement('dialog');dialog.id='reading-quick';dialog.className='reading-quick';dialog.setAttribute('aria-labelledby','reading-quick-title');document.body.append(dialog);
+ const el=(tag,value,cls)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(cls)n.className=cls;return n;};
+ const close=(restore=false)=>{if(dialog.open)dialog.close();dialog.replaceChildren();trigger.setAttribute('aria-expanded','false');if(restore)trigger.focus({preventScroll:true});};
+ const layout=()=>{const r=trigger.getBoundingClientRect();dialog.style.setProperty('--quick-top',Math.max(8,r.bottom+8)+'px');dialog.style.setProperty('--quick-right',Math.max(8,innerWidth-r.right)+'px');};
+ function show(){
+  if(dialog.open){close(true);return;}
+  const header=el('div',undefined,'reading-quick-head'),title=el('h2','Reading Journey'),dismiss=el('button','Close');title.id='reading-quick-title';dismiss.type='button';dismiss.addEventListener('click',()=>close(true));header.append(title,dismiss);dialog.append(header);
+  const list=el('div',undefined,'reading-quick-list'),current=getCurrentWork();
+  const editions=[...getEditions()].sort((a,b)=>Number(b.workId===current)-Number(a.workId===current));
+  for(const e of editions){
+   const p=resolve(e,getCheckpoint(e.id));if(!p)continue;
+   const row=el('div',undefined,'reading-quick-row'),info=el('div'),name=el('strong',p.config.title),position=el('p',p.actual.label);position.dataset.checkpoint=p.actual.id;row.dataset.edition=e.id;row.dataset.journeyTheme=p.config.theme;
+   info.append(name,position);if(p.config.editionLabel)info.append(el('p',p.config.editionLabel,'reading-quick-edition'));
+   const update=el('button','Update');update.type='button';update.setAttribute('aria-label','Update '+p.config.title+' reading progress');update.addEventListener('click',()=>{close(false);editor.open(e,trigger.id);});row.append(info,update);list.append(row);
+  }
+  if(!list.childElementCount)list.append(el('p','Reading positions are currently unavailable.'));
+  dialog.append(list);const warning=getStorageStatus();if(warning){const status=el('p',warning,'reading-quick-warning');status.setAttribute('role','status');dialog.append(status);}
+  const full=el('a','Open My Reading Journey','reading-quick-full');full.href=profileHref;full.setAttribute('aria-label','Open My Reading Journey');full.addEventListener('click',()=>close(false));dialog.append(full);
+  layout();dialog.showModal();trigger.setAttribute('aria-expanded','true');dismiss.focus({preventScroll:true});
+ }
+ trigger.addEventListener('click',event=>{event.preventDefault();show();});trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);trigger.setAttribute('aria-expanded','false');
+ dialog.addEventListener('cancel',event=>{event.preventDefault();close(true);});
+ dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close(true);});
+ window.addEventListener('resize',()=>{if(dialog.open)layout();});
+ return Object.freeze({close});
+}
+function headerOverflow(){
+ const control=document.getElementById('header-overflow'),nav=document.querySelector('.masthead nav');if(!control||!nav)return;
+ const close=()=>{nav.removeAttribute('data-expanded');control.setAttribute('aria-expanded','false');};
+ control.addEventListener('click',()=>{if(nav.hasAttribute('data-expanded'))close();else{nav.setAttribute('data-expanded','true');control.setAttribute('aria-expanded','true');nav.querySelector('a')?.focus();}});
+ nav.addEventListener('click',e=>{if(e.target.closest('a'))close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.hasAttribute('data-expanded')){close();control.focus();}});
+ window.addEventListener('resize',close);
+}
+if(typeof document!=='undefined')headerOverflow();
+window.CosmericaReadingJourney=Object.freeze({supports,resolve,preview,create,quickAccess});
+// The homepage has no projection renderer; reuse the same exact profile store
+// and editor, without creating another key, model, or wider-spoiler consent.
+if(typeof document!=='undefined'&&document.body?.hasAttribute('data-cosmerica-home')&&window.COSMERICA_DATA&&profileAPI){
+ const allEditions=window.COSMERICA_DATA.bundle.editions,editions=allEditions.filter(supports),store=profileAPI.create(allEditions,()=>window.localStorage);
+ let saved=store.snapshot();
+ const editor=create({getCheckpoint:id=>saved.profile[id],onApply:(edition,id)=>{
+  const fresh=store.refresh();const changed=JSON.stringify(fresh.profile)!==JSON.stringify(saved.profile);
+  const opener=editor.close({external:changed});saved=changed?fresh:store.set(edition.id,id);editor.restoreFocus(opener);
+ }});
+ const quick=quickAccess({editor,getEditions:()=>editions,getCheckpoint:id=>saved.profile[id],profileHref:'shared.html#reading-journey',getStorageStatus:()=>saved.state==='unavailable'?'Local storage unavailable. Changes apply to this session only.':''});
+ window.addEventListener('storage',e=>{if(e.key===profileAPI.KEY||e.key===null){quick.close();const opener=editor.close({external:true});saved=store.refresh();editor.restoreFocus(opener);}});
+ window.addEventListener('pageshow',e=>{if(e.persisted){quick.close();editor.close();saved=store.refresh();}});
+}
 })();

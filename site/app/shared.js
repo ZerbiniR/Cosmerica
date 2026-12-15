@@ -53,7 +53,7 @@ function dialogTheme(dialog,theme){
 }
 for(const d of [detail,artView,consentDialog])d.dataset.dialogFrame=d.id;
 function heading(k,title,description){const n=el('div',undefined,'shared-heading');n.append(el('p',k,'eyebrow'),el('h1',title),title==='Entry unavailable'||title==='Companion unavailable'?feedbackState('unavailable',description):el('p',description,'muted'));return n;}
-function closeDialogs(){clearMilestonePreview();lastDetailTrigger=null;lastArtTrigger=null;if(consentDialog.open)consentDialog.close();if(artView.open)artView.close();if(detail.open)detail.close();document.getElementById('art-body').replaceChildren();document.getElementById('art-title').textContent='';delete artView.dataset.cosTheme;clearDetailContent();}
+function closeDialogs(){quickReading.close();clearMilestonePreview();lastDetailTrigger=null;lastArtTrigger=null;if(consentDialog.open)consentDialog.close();if(artView.open)artView.close();if(detail.open)detail.close();document.getElementById('art-body').replaceChildren();document.getElementById('art-title').textContent='';delete artView.dataset.cosTheme;clearDetailContent();}
 const searchSession=window.CosmericaSearch.create(model);
 // Read-only query surface for the C05.3 interface; the index is rebuilt atomically on profile changes.
 window.CosmericaSearchSession=Object.freeze({query:searchSession.query,suggest:searchSession.suggest});
@@ -62,6 +62,7 @@ function rebuildProjection(){
  const active=document.activeElement;closeDialogs();graphInitial=null;model=api.project(data,profile,{widerCosmere});searchSession.replace(model);searchUI.profileChanged();render();if(active&&(!active.isConnected||active.closest('dialog')&&!active.closest('dialog').open))focusHeading(false);
 }
 function updateProfile(next,{external=false,reset=false}={}){
+ if(external)quickReading.close();
  const journeyOpener=journeyUI.close({external});
  const changed=JSON.stringify(profile)!==JSON.stringify(next.profile);
  const downgraded=data.bundle.editions.some(e=>{const order=id=>e.checkpoints.find(c=>c.id===id)?.order??0;return order(next.profile[e.id])<order(profile[e.id]);});
@@ -86,6 +87,7 @@ const journeyUI=window.CosmericaReadingJourney.create({getCheckpoint:id=>profile
  if(!edition.checkpoints.some(c=>c.id===id))return;
  const opener=journeyUI.close();updateProfile(profileStore.set(edition.id,id));journeyUI.restoreFocus(opener);
 }});
+const quickReading=window.CosmericaReadingJourney.quickAccess({editor:journeyUI,getEditions:()=>companionAPI.editionsFor(model,null),getCheckpoint:id=>profile[id],getCurrentWork:()=>route==='companion'?currentWork:null,profileHref:'#reading-journey',getStorageStatus:()=>saved.state==='unavailable'?'Local storage unavailable. Changes apply to this session only; older saved progress may remain.':saved.state==='invalid'||saved.state==='repaired'?'Unrecognized saved progress was ignored.':''});
 function clearMilestonePreview(){journeyUI.close();}
 function exactReadingRow(e){
  const row=el('div',undefined,'reading-row'),label=el('label',e.label+' reading progress'),select=el('select');
