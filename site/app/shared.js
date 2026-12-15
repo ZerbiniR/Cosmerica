@@ -219,46 +219,64 @@ function openDetail(id,trigger){
  if(!detail.open)detail.showModal();document.getElementById('close-detail').focus();
 }
 function goCompanion(workId){const hash=companionAPI.companionHref(workId);if(location.hash===hash){section=null;render();}else location.hash=hash;}
-function library(){view.append(heading('Literary companions','Library','Choose a reading companion.'));for(const w of model.works){const e=model.entities.get(w.id),box=el('div',undefined,'notice');box.dataset.workId=w.id;navigationCard(box,{variant:'companion',title:e.name,description:'Illustrated encyclopedia and reading companion.',action:companionAPI.resolve(model,w.id)?button('Open shared companion',()=>goCompanion(w.id)):null});if(!window.CosmericaStandalone&&typeof w.companionPath==='string'&&/^books\/[a-z0-9-]+\/index\.html$/.test(w.companionPath)){box.append(el('p'),anchor('Open original companion',w.companionPath));}view.append(box);}
+function pendingCatalogueCard(title,kind,status,id){
+ const item=el('article',undefined,'catalogue-pending-card');
+ if(id)item.dataset.catalogueId=id;
+ item.dataset.availability='pending';
+ const label=el('p',undefined,'catalogue-pending-status');
+ const mark=el('span','–','catalogue-pending-mark');mark.setAttribute('aria-hidden','true');
+ label.append(mark,document.createTextNode(status));
+ item.append(label,el('h4',title,'catalogue-card-title'),el('p',kind.replace(/-/g,' '),'catalogue-card-kind'));
+ return item;
+}
+function library(){view.append(heading('Literary companions','Library','Choose a reading companion.'));view.append(el('h2','Available companions','catalogue-available-heading'));for(const w of model.works){const e=model.entities.get(w.id),box=el('div',undefined,'notice');box.dataset.workId=w.id;navigationCard(box,{variant:'companion',title:e.name,description:'Illustrated encyclopedia and reading companion.',action:companionAPI.resolve(model,w.id)?button('Open shared companion',()=>goCompanion(w.id)):null});if(!window.CosmericaStandalone&&typeof w.companionPath==='string'&&/^books\/[a-z0-9-]+\/index\.html$/.test(w.companionPath)){box.append(el('p'),anchor('Open original companion',w.companionPath));}view.append(box);}
  const bibliography=window.CosmericaBibliography;
  if(!bibliography)return;
  const pending=bibliography.pendingCatalogue(data.works.map(w=>w.id));
- const pendingSection=el('section');pendingSection.setAttribute('aria-label','Companions pending creation');
- pendingSection.append(el('h2','Companions pending creation'),el('p','These published works are listed for orientation. Reading companions are not yet available.','muted'));
+ const pendingSection=el('section',undefined,'catalogue-section');pendingSection.setAttribute('aria-label','Companions pending creation');
+ pendingSection.append(el('h2','Companions pending creation'),el('p','These works are listed for reference only. Their reading companions are not available yet.','muted catalogue-intro'));
  const groups=new Map();
  for(const entry of pending){if(!groups.has(entry.group))groups.set(entry.group,[]);groups.get(entry.group).push(entry);}
  for(const [group,entries] of groups){
-  const groupHost=el('div');groupHost.append(el('h3',group));
-  const cards=el('div',undefined,'grid');
-  for(const entry of entries){
-   const item=el('article');item.dataset.catalogueId=entry.id;
-   item.append(el('p','Published · Companion pending creation','eyebrow'),el('h3',entry.title),el('p',entry.type.replace(/-/g,' '),'muted'));
-   cards.append(item);
-  }
+  const groupHost=el('div',undefined,'catalogue-group');groupHost.append(el('h3',group,'catalogue-group-title'));
+  const cards=el('div',undefined,'catalogue-grid');
+  for(const entry of entries)cards.append(pendingCatalogueCard(entry.title,entry.type,'Not available yet',entry.id));
   groupHost.append(cards);pendingSection.append(groupHost);
  }
  view.append(pendingSection);
- const supplementary=el('section');supplementary.setAttribute('aria-label','Supplementary publications');
- supplementary.append(el('h2','Supplementary publications'),el('p','Related publications and adaptations. Companion scope is not yet established.','muted'));
- const supplementaryCards=el('div',undefined,'grid');
- for(const entry of bibliography.supplementaryCatalogue()){
-  const item=el('article');item.append(el('p','Published · Companion scope pending','eyebrow'),el('h3',entry.title),el('p',entry.classification.replace(/-/g,' '),'muted'));supplementaryCards.append(item);
- }
- supplementary.append(supplementaryCards);view.append(supplementary);
+ const supplementary=el('section',undefined,'catalogue-section');supplementary.setAttribute('aria-label','Supplementary publications');
+ supplementary.append(el('h2','Supplementary publications'),el('p','Related publications and adaptations. Companion scope is not yet established.','muted catalogue-intro'));
+ const supplementaryGroup=el('div',undefined,'catalogue-group');supplementaryGroup.append(el('h3','Related publications','catalogue-group-title'));
+ const supplementaryCards=el('div',undefined,'catalogue-grid');
+ for(const entry of bibliography.supplementaryCatalogue())supplementaryCards.append(pendingCatalogueCard(entry.title,entry.classification,'Scope pending'));
+ supplementaryGroup.append(supplementaryCards);supplementary.append(supplementaryGroup);view.append(supplementary);
 }
+
 function encyclopediaCard(e){
  return entityPresentation(anchor('',entityHref(e.id),'entry encyclopedia-entry'),e,{variant:'gallery',title:e.name,classification:typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
 }
 function encyclopediaGrid(entries){const grid=el('div',undefined,'entry-grid');for(const e of entries)grid.append(encyclopediaCard(e));return grid;}
+function pendingWorldDirectory(names){
+ const section=el('section',undefined,'catalogue-section');section.setAttribute('aria-label','World guides pending creation');
+ section.append(el('h2','World guides pending creation'),el('p','These worlds are listed for orientation only. Their guides are not available yet.','muted catalogue-intro'));
+ const group=el('div',undefined,'catalogue-group');group.append(el('h3','Pending worlds','catalogue-group-title'));
+ const cards=el('div',undefined,'catalogue-grid');
+ for(const name of names){const card=pendingCatalogueCard(name,'World','Not available yet');card.dataset.worldDirectory='pending';cards.append(card);}
+ group.append(cards);section.append(group);return section;
+}
 function universe(){
  const cats=universeAPI.browse(model),active=cats.find(c=>c.id===routeState.category);
+ const pendingWorlds=window.CosmericaWorldDirectory?.pendingNames??[];
  view.append(heading('Interconnected knowledge',active?active.label:'Universe',active?'Browse entries available at your current reading checkpoint.':'Explore worlds, people, magic and material culture through a shared encyclopedia.'));
  if(active){
   view.append(anchor('All Universe categories','#universe','entity-link'),el('p',active.entries.length+' visible entries','muted'));
-  if(active.entries.length)view.append(encyclopediaGrid(active.entries));else view.append(feedbackState('empty-collection','No entries available at this reading checkpoint.','notice'));return;
+  if(active.entries.length)view.append(encyclopediaGrid(active.entries));else view.append(feedbackState('empty-collection','No entries available at this reading checkpoint.','notice'));
+  if(active.id==='worlds'&&pendingWorlds.length)view.append(pendingWorldDirectory(pendingWorlds));
+  return;
  }
  const nav=el('nav',undefined,'universe-categories');nav.setAttribute('aria-label','Universe categories');
- for(const c of cats){const n=anchor('','#universe/'+c.id,'universe-category');nav.append(navigationCard(n,{variant:'category',title:c.label,description:c.entries.length+' visible '+(c.entries.length===1?'entry':'entries')}));}view.append(nav);
+ for(const c of cats){const n=anchor('','#universe/'+c.id,'universe-category');nav.append(navigationCard(n,{variant:'category',title:c.label,description:c.entries.length+' visible '+(c.entries.length===1?'entry':'entries')+(c.id==='worlds'&&pendingWorlds.length?' · '+pendingWorlds.length+' guides pending':'')}));}view.append(nav);
+ if(pendingWorlds.length)view.append(pendingWorldDirectory(pendingWorlds));
 }
 function encyclopedia(){
  const page=universeAPI.entityPage(model,routeState.id);

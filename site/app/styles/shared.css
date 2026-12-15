@@ -249,3 +249,21 @@ dialog[data-dialog-frame] .dialog-head button:hover:not(:disabled),
 [data-navigation-card] button:focus-visible,
 #wider-consent[data-dialog-frame]>.tabs>button:focus-visible{outline:var(--cos-focus-width) solid var(--cos-accent);outline-offset:var(--cos-focus-offset)}
 @media(max-width:600px){.entry[data-entity-presentation="gallery"] strong{font-size:1.2rem}}
+
+
+/* C07.13a owner review: catalogue is a reference, not a set of controls. */
+#view .catalogue-available-heading{font:var(--cos-type-section)/var(--cos-leading-section) var(--cos-font-title);margin:var(--cos-space-6) 0 var(--cos-space-3)}
+#view .catalogue-section{margin-top:var(--cos-space-12);padding-top:var(--cos-space-8);border-top:1px solid var(--cos-divider)}
+#view .catalogue-section>h2{margin:0 0 var(--cos-space-2)}
+#view .catalogue-intro{margin:0 0 var(--cos-space-8);max-width:65ch}
+#view .catalogue-group+.catalogue-group{margin-top:var(--cos-space-8);padding-top:var(--cos-space-6);border-top:1px solid var(--cos-divider)}
+#view .catalogue-group-title{margin:0 0 var(--cos-space-4);font:var(--cos-type-subheading)/var(--cos-leading-subheading) var(--cos-font-title);color:var(--cos-text)}
+#view .catalogue-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));gap:var(--cos-space-3);align-items:stretch}
+#view .catalogue-pending-card{display:flex;flex-direction:column;min-width:0;gap:var(--cos-space-2);padding:var(--cos-space-3);border:1px dashed var(--cos-control-boundary);border-radius:var(--cos-radius-card);background:transparent;cursor:default;color:var(--cos-text-secondary)}
+#view .catalogue-card-title{font:600 1rem/1.4 var(--cos-font-body);color:var(--cos-text-secondary);margin:0;overflow-wrap:anywhere}
+#view .catalogue-pending-status{display:flex;align-items:center;gap:var(--cos-space-2);margin:0;font:var(--cos-type-caption)/var(--cos-leading-caption) var(--cos-font-body);color:var(--cos-text-secondary)}
+#view .catalogue-pending-mark{display:inline-flex;align-items:center;justify-content:center;width:1rem;height:1rem;border:1px solid currentColor;border-radius:50%;flex:none;font-size:.8rem;line-height:1}
+#view .catalogue-card-kind{margin:0;font:var(--cos-type-caption)/var(--cos-leading-caption) var(--cos-font-body);color:var(--cos-text-secondary);overflow-wrap:anywhere}
+@media(max-width:420px){#view .catalogue-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--cos-space-2)}#view .catalogue-pending-card{padding:var(--cos-space-3)}#view .catalogue-group+.catalogue-group{margin-top:var(--cos-space-6);padding-top:var(--cos-space-6)}}
+
+@media(max-width:359px){#view .catalogue-grid{grid-template-columns:minmax(0,1fr)}}
