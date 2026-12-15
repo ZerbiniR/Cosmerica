@@ -3,7 +3,8 @@
 const categories=[{"id":"worlds","label":"Worlds","types":["world"]},{"id":"locations","label":"Locations","types":["location"]},{"id":"characters","label":"Characters","types":["character"]},{"id":"factions","label":"Factions","types":["faction"]},{"id":"cultures","label":"Cultures","types":["culture"]},{"id":"magic","label":"Magic systems","types":["magic-system"]},{"id":"creatures","label":"Creatures","types":["creature"]},{"id":"flora","label":"Flora","types":["flora"]},{"id":"artifacts","label":"Artifacts","types":["artifact"]},{"id":"chronology","label":"Chronology","types":["event"]},{"id":"concepts","label":"Concepts","types":["concept"]},{"id":"literature","label":"Literary works & series","types":["work","series"]}];
 function parseRoute(hash){
  const parts=String(hash??"").replace(/^#/,"").split("/");
- if(parts.length===1&&["library","universe","companion","search"].includes(parts[0]))return {route:parts[0]};
+ if(parts.length===1&&parts[0]==="explore")return {route:"search"};
+ if(parts.length===1&&["library","universe","companion","search","reading-journey"].includes(parts[0]))return {route:parts[0]};
  if(parts.length===3&&parts[0]==="glossary"&&/^work:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(parts[1])&&/^[a-z][a-z0-9-]*:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(parts[2]))return {route:"glossary",workId:parts[1],id:parts[2]};
  if(parts.length===2&&parts[0]==="companion"&&/^work:[a-z0-9]+(?:-[a-z0-9]+)*$/.test(parts[1]))return {route:"companion",workId:parts[1]};
  if(parts.length===2&&parts[0]==="universe"&&categories.some(c=>c.id===parts[1]))return {route:"universe",category:parts[1]};

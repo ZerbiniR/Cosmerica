@@ -109,7 +109,7 @@ function reading(){
  const reset=button('Reset all reading progress',()=>updateProfile(profileStore.reset(),{reset:true}));reset.id='reset-reading-profile';
  actions.append(status,reset);
  const consent=el('div',undefined,'wider-consent-panel'),message=el('p',widerCosmere?'Wider-Cosmere spoilers are enabled for this session. Reading prerequisites still apply.':'Wider-Cosmere spoilers are off. Completing a book does not enable them.','small');message.id='wider-consent-status';message.dataset.feedbackState='consent-status';message.setAttribute('role','status');const toggle=button(widerCosmere?'Disable wider-Cosmere spoilers':'Enable wider-Cosmere spoilers',()=>{if(widerCosmere)setWiderConsent(false);else{clearMilestonePreview();consentDialog.showModal();}});toggle.id='wider-consent-toggle';consent.append(message,toggle);if(route==='companion'&&editions.some(e=>journeyUI.supports(e))){const settings=el('details',undefined,'journey-settings');settings.id='journey-settings';settings.open=settingsOpen;settings.append(el('summary','Reading settings'),actions,consent);host.append(el('p',widerCosmere?'Wider-Cosmere spoilers enabled for this session.':'Wider-Cosmere spoilers off.','small'),status,settings);}else if(route==='companion')host.append(actions,consent);else{
-  const context=el('details',undefined,'global-reading-context');context.id='global-reading-context';context.open=contextOpen;
+  const context=el('details',undefined,'global-reading-context');context.id='global-reading-context';context.open=route==='reading-journey'||contextOpen;
   const summary=el('summary','Reading context · '+editions.length+' independent reading '+(editions.length===1?'position':'positions'));summary.id='reading-context-summary';
   // Status nodes remain outside the disclosure, not duplicated or hidden.
   const statuses=el('div',undefined,'global-reading-status');statuses.append(status,message);
@@ -219,7 +219,33 @@ function openDetail(id,trigger){
  if(!detail.open)detail.showModal();document.getElementById('close-detail').focus();
 }
 function goCompanion(workId){const hash=companionAPI.companionHref(workId);if(location.hash===hash){section=null;render();}else location.hash=hash;}
-function library(){view.append(heading('Literary companions','Library','Choose a reading companion.'));for(const w of model.works){const e=model.entities.get(w.id),box=el('div',undefined,'notice');box.dataset.workId=w.id;navigationCard(box,{variant:'companion',title:e.name,description:'Illustrated encyclopedia and reading companion.',action:companionAPI.resolve(model,w.id)?button('Open shared companion',()=>goCompanion(w.id)):null});if(!window.CosmericaStandalone&&typeof w.companionPath==='string'&&/^books\/[a-z0-9-]+\/index\.html$/.test(w.companionPath)){box.append(el('p'),anchor('Open original companion',w.companionPath));}view.append(box);}}
+function library(){view.append(heading('Literary companions','Library','Choose a reading companion.'));for(const w of model.works){const e=model.entities.get(w.id),box=el('div',undefined,'notice');box.dataset.workId=w.id;navigationCard(box,{variant:'companion',title:e.name,description:'Illustrated encyclopedia and reading companion.',action:companionAPI.resolve(model,w.id)?button('Open shared companion',()=>goCompanion(w.id)):null});if(!window.CosmericaStandalone&&typeof w.companionPath==='string'&&/^books\/[a-z0-9-]+\/index\.html$/.test(w.companionPath)){box.append(el('p'),anchor('Open original companion',w.companionPath));}view.append(box);}
+ const bibliography=window.CosmericaBibliography;
+ if(!bibliography)return;
+ const pending=bibliography.pendingCatalogue(data.works.map(w=>w.id));
+ const pendingSection=el('section');pendingSection.setAttribute('aria-label','Companions pending creation');
+ pendingSection.append(el('h2','Companions pending creation'),el('p','These published works are listed for orientation. Reading companions are not yet available.','muted'));
+ const groups=new Map();
+ for(const entry of pending){if(!groups.has(entry.group))groups.set(entry.group,[]);groups.get(entry.group).push(entry);}
+ for(const [group,entries] of groups){
+  const groupHost=el('div');groupHost.append(el('h3',group));
+  const cards=el('div',undefined,'grid');
+  for(const entry of entries){
+   const item=el('article');item.dataset.catalogueId=entry.id;
+   item.append(el('p','Published · Companion pending creation','eyebrow'),el('h3',entry.title),el('p',entry.type.replace(/-/g,' '),'muted'));
+   cards.append(item);
+  }
+  groupHost.append(cards);pendingSection.append(groupHost);
+ }
+ view.append(pendingSection);
+ const supplementary=el('section');supplementary.setAttribute('aria-label','Supplementary publications');
+ supplementary.append(el('h2','Supplementary publications'),el('p','Related publications and adaptations. Companion scope is not yet established.','muted'));
+ const supplementaryCards=el('div',undefined,'grid');
+ for(const entry of bibliography.supplementaryCatalogue()){
+  const item=el('article');item.append(el('p','Published · Companion scope pending','eyebrow'),el('h3',entry.title),el('p',entry.classification.replace(/-/g,' '),'muted'));supplementaryCards.append(item);
+ }
+ supplementary.append(supplementaryCards);view.append(supplementary);
+}
 function encyclopediaCard(e){
  return entityPresentation(anchor('',entityHref(e.id),'entry encyclopedia-entry'),e,{variant:'gallery',title:e.name,classification:typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
 }
@@ -281,9 +307,9 @@ function glossaryEntry(){
  for(const g of entries)view.append(glossaryContent(g,{context:'page',relatedActions:(host,links)=>{for(const n of links)if(n.targetId&&model.entities.has(n.targetId))host.append(anchor(n.label+' →',entityHref(n.targetId)),el('p'));},editionReferences:model.entities.get(g.id)?.privateReferences}));
  view.append(anchor('Open encyclopedia page',entityHref(routeState.id),'entity-link'),el('p'),button('Open '+model.entities.get(m.workId).name+' companion',()=>goCompanion(m.workId)),el('p'),anchor('Return to search','#search'));
 }
-function render(){clearMilestonePreview();searchUI.navigateAway();view.replaceChildren();delete view.dataset.companionTheme;for(const a of document.querySelectorAll('[data-route]')){if(a.dataset.route===route||route==='entity'&&a.dataset.route==='universe')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}if(route==='universe')universe();else if(route==='entity')encyclopedia();else if(route==='companion')companion();else if(route==='search'){view.append(heading('Discovery','Search','Results respect your selected reading checkpoints.'));searchUI.render(view);}else if(route==='glossary')glossaryEntry();else library();}
+function render(){clearMilestonePreview();searchUI.navigateAway();const readingHost=document.getElementById('reading'),readingHome=document.querySelector('.preview-bar');if(readingHost.parentElement!==readingHome)readingHome.insertBefore(readingHost,readingHome.querySelector('p.muted'));view.replaceChildren();delete view.dataset.companionTheme;for(const a of document.querySelectorAll('[data-route]')){if(a.dataset.route===route||route==='entity'&&a.dataset.route==='universe')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}if(route==='universe')universe();else if(route==='entity')encyclopedia();else if(route==='companion')companion();else if(route==='search'){view.append(heading('Discovery','Search','Results respect your selected reading checkpoints.'));searchUI.render(view);}else if(route==='reading-journey'){view.append(heading('Reading profile','My Reading Journey','Manage independent reading positions, storage and spoiler settings.'),readingHost);}else if(route==='glossary')glossaryEntry();else library();}
 function focusHeading(scroll=true){const h=view.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});if(scroll)window.scrollTo({top:0,behavior:'instant'});}}
-function navigate(event){closeDialogs();graphInitial=null;const previous=route;routeState=universeAPI.parseRoute(location.hash);route=routeState.route;if(route==='companion'&&previous!=='companion')section=null;render();reading();if(event||['entity','universe','search','glossary'].includes(route))focusHeading();}
+function navigate(event){closeDialogs();graphInitial=null;const previous=route;routeState=universeAPI.parseRoute(location.hash);route=routeState.route;if(route==='companion'&&previous!=='companion')section=null;render();reading();if(event||['entity','universe','search','glossary','reading-journey'].includes(route))focusHeading();}
 // A fragment-only skip link must not enter the application's hash router.
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();document.getElementById('main').focus();});
 document.getElementById('close-detail').addEventListener('click',()=>detail.close());document.getElementById('close-art').addEventListener('click',()=>artView.close());detail.addEventListener('close',()=>{if(detail.open)return;if(lastDetailTrigger?.isConnected)lastDetailTrigger.focus();lastDetailTrigger=null;clearDetailContent();});artView.addEventListener('close',()=>{if(artView.open)return;if(lastArtTrigger?.isConnected)lastArtTrigger.focus();lastArtTrigger=null;document.getElementById('art-body').replaceChildren();document.getElementById('art-title').textContent='';delete artView.dataset.cosTheme;});window.addEventListener('storage',e=>{if(e.key===profileAPI.KEY||e.key===null)updateProfile(profileStore.refresh(),{external:true});});window.addEventListener('pageshow',e=>{if(e.persisted){setWiderConsent(false);updateProfile(profileStore.refresh(),{external:true});}});window.addEventListener('hashchange',navigate);navigate();

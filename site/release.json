@@ -1,5 +1,6 @@
 {
   "files": {
+    "app/bibliography.js": "09f2185ffbfd87ef79a29f76816f95bfc087980bb6f8623b866e748092691d63",
     "app/companion-template.js": "b2cc7a5e0dc76bccc3b1bf014a2ea959d5fd72e423df0042290d5b21d96fe200",
     "app/explorers.js": "564c4d11a9135453439761abcbbc2b01b0f9f2d73969ff75ea3ab4a30c32bd04",
     "app/parity.js": "1af435b7413e076c83c914f48df2dc2adbd40c0cf6c377a6f587230619f1f5d4",
@@ -9,10 +10,10 @@
     "app/search-ui.js": "4a359cdbfb4174dd42a8747c5cd4c01b4d3e1619dc924e269e15db505e9f5924",
     "app/search.js": "94c7e058d963e92743c223f3b47037f36bfdc3bccb022faedd2fe9c397324ee7",
     "app/shared-data.js": "f8aeae8eef84f0591b782524c757bdc20528807ddfaaab8b78653576ea4e60b5",
-    "app/shared.js": "7ac92ab0515c8326f2d493806a12f67fe89f28c4691583ba190a015507e4d17a",
+    "app/shared.js": "ca2f5d98902fb7e6deded3b4db200d9781011398a2e9826a5c3c12357e074973",
     "app/styles/shared.css": "10c0ad2bfcede63299ba1899b660ca78ceda8ba0dd5917ce20e62ae914068859",
     "app/styles/site.css": "003d0313505aeeb758cab7d051c9adc6b63bdc1d906118db661c2abb08f8de9c",
-    "app/universe.js": "80c7d907418ef632e397343e11cdb8e2a4493dd038d787b16e467662337e2650",
+    "app/universe.js": "ea056fc55f7ece564e8a47ab55471662aff22ba1521dd281f438eb72441fa02a",
     "app/white-sand-visuals.js": "3d3a246f30f36dd9a3f38794320a2ce0acbc188f28b2d183f9aeacd65556bd18",
     "assets/elantris/artifacts/burial-garments-study.webp": "c171f92c737d56f51640f187b0b703875230a1f8c522cb214a5676a959bfa435",
     "assets/elantris/artifacts/hrathen-seon-box-study.webp": "92910bf16f0a92daae3eb9e8cf6d9bfc54dc2b5b7f3902bbd535e14ce5256a6e",
@@ -105,10 +106,10 @@
     "assets/white-sand/specimens/shalrim.webp": "989e84650f8f1943e65bfcc93c1f3a7e56bb5f32597de3420a097bce1ff309ac",
     "assets/white-sand/specimens/terha.webp": "684e13ff394e1b0495e4e0302e49c8e8e779bc16def71369eb167245dc895c5c",
     "assets/white-sand/specimens/tonk.webp": "bfbab13f6ca7445c662984f4331be99908a572150f6ab1054a3558427d4b0d7c",
-    "index.html": "734fa026229f7c7f61de4c906ceae788b09355d48dbbed7d72a27b471293783d",
-    "shared.html": "b6ff2421117d91d793d1c941ca205dfe47fcb57b17ca677e3245f8eb2557cf70"
+    "index.html": "eeeb6b91cfb427f5b6ee4dc456355b3eca4100fa20c9dcbab81130f6644e5112",
+    "shared.html": "a1ecf93151f1ea1a247aaef9480860fd2be649a9364ecd84c7aff28bafb2742c"
   },
-  "releaseId": "be16a004a2b6aec69a2285c93e9e04ee6a0ac74ddafc9de28d2c9cb7df65c0dc",
-  "sourceCommit": "12f5549ce07c6989eb4c969adb2cb6e90d539d4c",
+  "releaseId": "ac9dd1232b4380b2efa833b14f96191e0c5ac50b0c9f1f145956fd01bf27529f",
+  "sourceCommit": "c63eb8deb7e7d0fdaf86e949ce811114a3d39eec",
   "version": 1
 }
