@@ -1,6 +1,6 @@
 {
   "files": {
-    "app/bibliography.js": "09f2185ffbfd87ef79a29f76816f95bfc087980bb6f8623b866e748092691d63",
+    "app/bibliography.js": "dfa15ecc3340b1b3419723d63cc587a830cf6a7707be46ec160a3ae88b32aebc",
     "app/companion-template.js": "b2cc7a5e0dc76bccc3b1bf014a2ea959d5fd72e423df0042290d5b21d96fe200",
     "app/explorers.js": "564c4d11a9135453439761abcbbc2b01b0f9f2d73969ff75ea3ab4a30c32bd04",
     "app/parity.js": "1af435b7413e076c83c914f48df2dc2adbd40c0cf6c377a6f587230619f1f5d4",
@@ -10,8 +10,8 @@
     "app/search-ui.js": "4a359cdbfb4174dd42a8747c5cd4c01b4d3e1619dc924e269e15db505e9f5924",
     "app/search.js": "94c7e058d963e92743c223f3b47037f36bfdc3bccb022faedd2fe9c397324ee7",
     "app/shared-data.js": "f8aeae8eef84f0591b782524c757bdc20528807ddfaaab8b78653576ea4e60b5",
-    "app/shared.js": "cae4d01cbe1a5ee5b84167df77717e69ed2da2d1019b80948f457b725dbd6ce1",
-    "app/styles/shared.css": "0e035f2470bfd6010e954e613afc63af7ddb81b6fe5d2553a7d5467d95bb6ef3",
+    "app/shared.js": "1479b077f26b8f4e893c9624c1ed3a161030ef04ab9b3be1912c5ec3134ba329",
+    "app/styles/shared.css": "e75196c3bd3e4f9132cb90d6b6dc86ee141383d02dfc6583f012b64271e18892",
     "app/styles/site.css": "003d0313505aeeb758cab7d051c9adc6b63bdc1d906118db661c2abb08f8de9c",
     "app/universe.js": "ea056fc55f7ece564e8a47ab55471662aff22ba1521dd281f438eb72441fa02a",
     "app/white-sand-visuals.js": "3d3a246f30f36dd9a3f38794320a2ce0acbc188f28b2d183f9aeacd65556bd18",
@@ -107,10 +107,10 @@
     "assets/white-sand/specimens/shalrim.webp": "989e84650f8f1943e65bfcc93c1f3a7e56bb5f32597de3420a097bce1ff309ac",
     "assets/white-sand/specimens/terha.webp": "684e13ff394e1b0495e4e0302e49c8e8e779bc16def71369eb167245dc895c5c",
     "assets/white-sand/specimens/tonk.webp": "bfbab13f6ca7445c662984f4331be99908a572150f6ab1054a3558427d4b0d7c",
-    "index.html": "3dfef582d033703d296941618d1651933d1c2219bcb3d274f8027beef3dc8415",
-    "shared.html": "56538d6f9e2f1f93593a0c4c7c42df8b44d58a518d9516624761773516f04199"
+    "index.html": "bdfb5ed5671834f71a1830de356f0cf96549e6da1e302d8120951cd2f91c1023",
+    "shared.html": "9f2d57c2ad94f7e13b1796c61db792d8526f12d0c9bfe033aabd22834a61094c"
   },
-  "releaseId": "534994418830da5f78f8e1c8403def1133a383e489db0517377dfb372eb77781",
-  "sourceCommit": "05404c69c0eb08154881083ae122b3bcd67431a3",
+  "releaseId": "4eb3cdd0b8b8440378e67e87608e2495f680c53f0622bd1c6fe216b424f5bed4",
+  "sourceCommit": "56940cb272c2437d3e0b981dd6d77355ca85ebfe",
   "version": 1
 }

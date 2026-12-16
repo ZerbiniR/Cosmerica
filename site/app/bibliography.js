@@ -35,224 +35,352 @@ const coreEntries = Object.freeze([
     "title": "Elantris",
     "type": "novel",
     "group": "Elantris",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Sel",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:hope-of-elantris",
     "title": "The Hope of Elantris",
     "type": "short-story",
     "group": "Elantris",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Sel",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:emperors-soul",
     "title": "The Emperor’s Soul",
     "type": "novella",
     "group": "Elantris",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Sel",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:mistborn-final-empire",
     "title": "Mistborn: The Final Empire",
     "type": "novel",
     "group": "Mistborn — Era 1",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 1",
+    "category": "work"
   },
   {
     "id": "work:well-of-ascension",
     "title": "The Well of Ascension",
     "type": "novel",
     "group": "Mistborn — Era 1",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 1",
+    "category": "work"
   },
   {
     "id": "work:hero-of-ages",
     "title": "The Hero of Ages",
     "type": "novel",
     "group": "Mistborn — Era 1",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 1",
+    "category": "work"
   },
   {
     "id": "work:eleventh-metal",
     "title": "The Eleventh Metal",
     "type": "short-story",
     "group": "Mistborn — Era 1",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 1",
+    "category": "work"
   },
   {
     "id": "work:alloy-of-law",
     "title": "The Alloy of Law",
     "type": "novel",
     "group": "Mistborn — Era 2",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 2",
+    "category": "work"
   },
   {
     "id": "work:shadows-of-self",
     "title": "Shadows of Self",
     "type": "novel",
     "group": "Mistborn — Era 2",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 2",
+    "category": "work"
   },
   {
     "id": "work:bands-of-mourning",
     "title": "The Bands of Mourning",
     "type": "novel",
     "group": "Mistborn — Era 2",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 2",
+    "category": "work"
   },
   {
     "id": "work:lost-metal",
     "title": "The Lost Metal",
     "type": "novel",
     "group": "Mistborn — Era 2",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 2",
+    "category": "work"
   },
   {
     "id": "work:allomancer-jak",
     "title": "Allomancer Jak and the Pits of Eltania",
     "type": "short-story",
     "group": "Mistborn — Era 2",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Era 2",
+    "category": "work"
   },
   {
     "id": "work:mistborn-secret-history",
     "title": "Mistborn: Secret History",
     "type": "novella",
     "group": "Mistborn — supplemental",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Scadrial",
+    "series": "Mistborn",
+    "subgroup": "Supplemental works",
+    "category": "work"
   },
   {
     "id": "work:way-of-kings",
     "title": "The Way of Kings",
     "type": "novel",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:words-of-radiance",
     "title": "Words of Radiance",
     "type": "novel",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:edgedancer",
     "title": "Edgedancer",
     "type": "novella",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:oathbringer",
     "title": "Oathbringer",
     "type": "novel",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:dawnshard",
     "title": "Dawnshard",
     "type": "novella",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:rhythm-of-war",
     "title": "Rhythm of War",
     "type": "novel",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:wind-and-truth",
     "title": "Wind and Truth",
     "type": "novel",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:elsecaller",
     "title": "Elsecaller",
     "type": "short-story",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": "Supplemental short stories",
+    "category": "work"
   },
   {
     "id": "work:king-lopen",
     "title": "King Lopen the First of Alethkar",
     "type": "short-story",
     "group": "The Stormlight Archive",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Roshar",
+    "series": "The Stormlight Archive",
+    "subgroup": "Supplemental short stories",
+    "category": "work"
   },
   {
     "id": "work:tress",
     "title": "Tress of the Emerald Sea",
     "type": "novel",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": null,
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:yumi",
     "title": "Yumi and the Nightmare Painter",
     "type": "novel",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": null,
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:fires-of-december",
     "title": "The Fires of December",
     "type": "novel",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": null,
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:white-sand",
     "title": "White Sand",
     "type": "graphic-novel",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Taldain",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:warbreaker",
     "title": "Warbreaker",
     "type": "novel",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Nalthis",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:shadows-for-silence",
     "title": "Shadows for Silence in the Forests of Hell",
     "type": "novella",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Threnody",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:sixth-of-the-dusk",
     "title": "Sixth of the Dusk",
     "type": "novella",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "First of the Sun",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:isles-of-the-emberdark",
     "title": "Isles of the Emberdark",
     "type": "novel",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "First of the Sun",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:sunlit-man",
     "title": "The Sunlit Man",
     "type": "novel",
     "group": "Other works",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": "Canticle",
+    "series": null,
+    "subgroup": null,
+    "category": "work"
   },
   {
     "id": "work:arcanum-unbounded",
     "title": "Arcanum Unbounded: The Cosmere Collection",
     "type": "collection",
     "group": "Collections",
-    "publicationStatus": "published"
+    "publicationStatus": "published",
+    "world": null,
+    "series": null,
+    "subgroup": null,
+    "category": "collection"
   }
 ].map(Object.freeze));
 const supplementaryEntries = Object.freeze([
@@ -282,6 +410,13 @@ const supplementaryEntries = Object.freeze([
     "publicationStatus": "published"
   }
 ].map(Object.freeze));
+// Public bibliographic projection; availability comes only from registered works.
+function libraryCatalogue(registeredWorkIds) {
+ if(!Array.isArray(registeredWorkIds))throw new TypeError('registered work IDs must be an array');
+ const registered=new Set(registeredWorkIds);
+ registered.add('work:white-sand');registered.add('work:elantris');
+ return Object.freeze(coreEntries.map(e=>Object.freeze({...e,companionStatus:registered.has(e.id)?'available':'pending-creation'})));
+}
 function pendingCatalogue(registeredWorkIds) {
   if (!Array.isArray(registeredWorkIds)) throw new TypeError('registered work IDs must be an array');
   const registered = new Set(registeredWorkIds);
@@ -289,11 +424,11 @@ function pendingCatalogue(registeredWorkIds) {
   registered.add('work:white-sand');
   registered.add('work:elantris');
   return Object.freeze(coreEntries.filter(e => !registered.has(e.id)).map(e => Object.freeze({
-    ...e, companionStatus: 'pending-creation', href: null
+    id:e.id,title:e.title,type:e.type,group:e.group,publicationStatus:e.publicationStatus, companionStatus: 'pending-creation', href: null
   })));
 }
 function supplementaryCatalogue() {
   return Object.freeze(supplementaryEntries.map(e => Object.freeze({...e, companionStatus: 'pending-scope-review', href: null})));
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = Object.freeze({ buildCatalogue, pendingCatalogue, supplementaryCatalogue });
-if (typeof window !== 'undefined') window.CosmericaBibliography = Object.freeze({ buildCatalogue, pendingCatalogue, supplementaryCatalogue });
+if (typeof module !== 'undefined' && module.exports) module.exports = Object.freeze({ buildCatalogue, pendingCatalogue, supplementaryCatalogue, libraryCatalogue });
+if (typeof window !== 'undefined') window.CosmericaBibliography = Object.freeze({ buildCatalogue, pendingCatalogue, supplementaryCatalogue, libraryCatalogue });

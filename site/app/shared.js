@@ -270,27 +270,77 @@ function pendingCatalogueCard(title,kind,status,id){
  item.append(label,el('h4',title,'catalogue-card-title'),el('p',kind.replace(/-/g,' '),'catalogue-card-kind'));
  return item;
 }
-function library(){view.append(heading('Literary companions','Library','Choose a reading companion.'));view.append(el('h2','Available companions','catalogue-available-heading'));for(const w of model.works){const e=model.entities.get(w.id),box=el('div',undefined,'notice');box.dataset.workId=w.id;navigationCard(box,{variant:'companion',title:e.name,description:'Illustrated encyclopedia and reading companion.',action:companionAPI.resolve(model,w.id)?button('Open shared companion',()=>goCompanion(w.id)):null});if(!window.CosmericaStandalone&&typeof w.companionPath==='string'&&/^books\/[a-z0-9-]+\/index\.html$/.test(w.companionPath)){box.append(el('p'),anchor('Open original companion',w.companionPath));}view.append(box);}
+function library(){
+ view.append(heading('Literary companions','Library','Find a Cosmere work and open its reading companion when available.'));
  const bibliography=window.CosmericaBibliography;
- if(!bibliography)return;
- const pending=bibliography.pendingCatalogue(data.works.map(w=>w.id));
- const pendingSection=el('section',undefined,'catalogue-section');pendingSection.setAttribute('aria-label','Companions pending creation');
- pendingSection.append(el('h2','Companions pending creation'),el('p','These works are listed for reference only. Their reading companions are not available yet.','muted catalogue-intro'));
- const groups=new Map();
- for(const entry of pending){if(!groups.has(entry.group))groups.set(entry.group,[]);groups.get(entry.group).push(entry);}
- for(const [group,entries] of groups){
-  const groupHost=el('div',undefined,'catalogue-group');groupHost.append(el('h3',group,'catalogue-group-title'));
-  const cards=el('div',undefined,'catalogue-grid');
-  for(const entry of entries)cards.append(pendingCatalogueCard(entry.title,entry.type,'Not available yet',entry.id));
-  groupHost.append(cards);pendingSection.append(groupHost);
+ if(!bibliography?.libraryCatalogue){view.append(feedbackState('unavailable','The Library catalogue is unavailable.'));return;}
+ const entries=bibliography.libraryCatalogue(data.works.map(w=>w.id));
+ const supplementary=bibliography.supplementaryCatalogue();
+ const available=entries.filter(e=>e.companionStatus==='available').length;
+ const intro=el('p',entries.length+' works and collections · '+available+' companions available','muted library-summary');
+ const root=el('div',undefined,'library-catalogue'),controls=el('div',undefined,'library-controls');
+ const searchLabel=el('label','Find a title','library-field'),search=el('input');search.type='search';search.id='library-title-search';search.placeholder='Find a title…';searchLabel.htmlFor=search.id;
+ const filters=el('div',undefined,'library-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Companion availability');
+ let status='all';const buttons=new Map();
+ for(const [key,label] of [['all','All'],['available','Available'],['pending','Pending']]){
+  const b=button(label,()=>{status=key;refresh();});buttons.set(key,b);filters.append(b);
  }
- view.append(pendingSection);
- const supplementary=el('section',undefined,'catalogue-section');supplementary.setAttribute('aria-label','Supplementary publications');
- supplementary.append(el('h2','Supplementary publications'),el('p','Related publications and adaptations. Companion scope is not yet established.','muted catalogue-intro'));
- const supplementaryGroup=el('div',undefined,'catalogue-group');supplementaryGroup.append(el('h3','Related publications','catalogue-group-title'));
- const supplementaryCards=el('div',undefined,'catalogue-grid');
- for(const entry of bibliography.supplementaryCatalogue())supplementaryCards.append(pendingCatalogueCard(entry.title,entry.classification,'Scope pending'));
- supplementaryGroup.append(supplementaryCards);supplementary.append(supplementaryGroup);view.append(supplementary);
+ const groupingLabel=el('label','Group by','library-field'),grouping=el('select');grouping.id='library-grouping';groupingLabel.htmlFor=grouping.id;
+ for(const [value,label] of [['world','By world'],['title','Title A–Z']]){const op=el('option',label);op.value=value;grouping.append(op);}
+ 
+ const clear=button('Clear',()=>{search.value='';refresh();search.focus();});clear.setAttribute('aria-label','Clear title search');
+ const reset=button('Reset',()=>{search.value='';status='all';grouping.value='world';refresh();});reset.setAttribute('aria-label','Reset filters');
+ const searchField=el('div',undefined,'library-control-field'),searchRow=el('div',undefined,'library-control-row');searchRow.append(search,clear);searchField.append(searchLabel,searchRow);
+ const groupField=el('div',undefined,'library-control-field'),groupRow=el('div',undefined,'library-control-row');groupRow.append(grouping,reset);groupField.append(groupingLabel,groupRow);
+ controls.append(searchField,filters,groupField);
+ const count=el('p',undefined,'muted library-result-count');count.setAttribute('role','status');count.setAttribute('aria-live','polite');
+ const results=el('div',undefined,'library-results');
+ root.append(intro,controls,count,results);view.append(root);
+ const normalize=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[’‘]/g,"'").toLocaleLowerCase('en').trim();
+ const bookCard=(e,level=3,supp=false)=>{
+  const live=!supp&&e.companionStatus==='available',work=live?model.works.find(w=>w.id===e.id):null,resolved=work&&companionAPI.resolve(model,e.id);
+  const item=el('article',undefined,'library-work-card');item.dataset.availability=live?'available':supp?'scope-pending':'pending';
+  if(e.id)item.dataset.catalogueId=e.id;
+  if(live)item.dataset.workId=e.id;
+  const symbol=el('span','', 'library-book-symbol');symbol.setAttribute('aria-hidden','true');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 40 52');svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','1.5');
+  for(const [tag,attrs] of [['rect',{x:7,y:3,width:27,height:45,rx:3}],['path',{d:'M12 3v45M17 14h12M17 19h9M17 38h12'}]]){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);svg.append(n);}symbol.append(svg);
+  const body=el('div',undefined,'library-card-body'),kind=el('p',(e.type??e.classification).replace(/-/g,' ')+' · Published','library-card-kind'),title=el('h'+level,e.title,'library-card-title');
+  const label=el('p',supp?'Scope pending':live?(resolved?'Companion available':'Companion currently unavailable'):'Pending creation','library-card-status');
+  body.append(kind,title,label);
+  if(grouping.value==='title'&&!supp){const metadata=[e.world,e.series,e.subgroup].filter(Boolean).join(' · ');if(metadata)body.append(el('p',metadata,'library-card-context'));}
+  const footer=el('div',undefined,'library-card-actions');
+  if(resolved){
+   const editions=companionAPI.editionsFor(model,e.id);
+   for(const edition of editions){const position=edition.checkpoints?.find(c=>c.id===profile[edition.id])??edition.checkpoints?.find(c=>c.order===0);if(position)footer.append(el('p',(editions.length>1?edition.label+' · ':'Reading position: ')+position.label,'library-position'));}
+   const links=el('div',undefined,'library-action-row');links.append(button('Open shared companion',()=>goCompanion(e.id),'library-open'));
+   if(!window.CosmericaStandalone&&typeof work.companionPath==='string'&&/^books\/[a-z0-9-]+\/index\.html$/.test(work.companionPath)){const original=anchor('Original',work.companionPath,'library-original');original.setAttribute('aria-label','Open original companion');links.append(original);}footer.append(links);
+  }
+  body.append(footer);item.append(symbol,body);return item;
+ };
+ function gridFor(items,level,supp=false){const grid=el('div',undefined,'library-grid');for(const e of items)grid.append(bookCard(e,level,supp));return grid;}
+ function sectionFor(label){const section=el('section',undefined,'library-section');section.setAttribute('aria-label',label);section.append(el('h2',label));results.append(section);return section;}
+ function subdivide(host,items,level,key,next){const names=[...new Set(items.map(e=>e[key]))];for(const name of names){const matching=items.filter(e=>e[key]===name);if(!name){next(host,matching,level);continue;}const sub=el('div',undefined,'library-subgroup');sub.append(el('h'+level,name));next(sub,matching,level+1);host.append(sub);}}
+ function refresh(){
+  root.dataset.grouping=grouping.value;
+  for(const [k,b] of buttons)b.setAttribute('aria-pressed',String(k===status));
+  const q=normalize(search.value),match=e=>normalize(e.title).includes(q);
+  const filtered=entries.filter(e=>match(e)&&(status==='all'||(status==='available'?e.companionStatus==='available':e.companionStatus==='pending-creation')));
+  const related=status==='all'?supplementary.filter(match):[];
+  count.textContent=filtered.length+' of '+entries.length+' works and collections'+(related.length?' · '+related.length+' supplementary publications':'');
+  results.replaceChildren();
+  if(grouping.value==='title'&&filtered.length)sectionFor('All titles').append(gridFor([...filtered].sort((a,b)=>a.title.localeCompare(b.title,'en')||a.id.localeCompare(b.id,'en')),3));
+  else if(grouping.value==='world'){
+   const worlds=[...new Set(filtered.map(e=>e.world).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en'));
+   for(const world of worlds){const section=sectionFor(world);subdivide(section,filtered.filter(e=>e.world===world),3,'series',(host,items,level)=>subdivide(host,items,level,'subgroup',(container,list,titleLevel)=>container.append(gridFor(list,titleLevel))));}
+   const unspecified=filtered.filter(e=>!e.world&&e.category!=='collection'),collections=filtered.filter(e=>e.category==='collection');
+   if(unspecified.length)sectionFor('World not specified').append(gridFor(unspecified,3));
+   if(collections.length)sectionFor('Collections').append(gridFor(collections,3));
+  }
+  if(related.length){const section=sectionFor('Supplementary publications');section.append(el('p','Related publications and adaptations. Companion scope is not yet established.','muted'),gridFor(related,3,true));}
+  if(!filtered.length&&!related.length)results.append(feedbackState('empty-collection','No matching titles. Try another title or reset filters.'));
+ }
+ search.addEventListener('input',refresh);grouping.addEventListener('change',refresh);refresh();
 }
 
 function encyclopediaCard(e,mediaSlot){
