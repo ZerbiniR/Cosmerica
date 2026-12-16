@@ -9,26 +9,23 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefine
 function button(text,fn,cls){const n=el('button',text,cls);n.type='button';n.addEventListener('click',fn);return n;}
 function anchor(text,href,cls){const n=el('a',text,cls);n.href=href;return n;}
 function image(a,full=false){const n=el('img');n.alt=a.alt;n.loading=full?'eager':'lazy';n.decoding='async';n.fetchPriority=full?'high':'low';n.src=window.CosmericaAssetURL?.(a.path)??a.path;return n;}
-// Mode determines layout; image composition determines only the safe fitting policy.
-// Conservative crop budget keeps group/scene information and original artwork intact.
-function refreshCardFit(media){
- const img=media.querySelector('img'),r=media.getBoundingClientRect();
- if(!img?.naturalWidth||!img.naturalHeight||!r.width||!r.height)return;
- const ratio=img.naturalWidth/img.naturalHeight,frame=r.width/r.height;
- const retained=Math.min(frame/ratio,ratio/frame);
- const floor=media.dataset.portraitFamily==='true'?.72:.90;
- media.dataset.effectiveFit=media.dataset.mediaFit==='contain'||retained<floor?'contain':'cover';
+// Fixed collection geometry; placeholders use only projected entity type.
+const placeholderPaths={character:'M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21v-3a8 8 0 0 1 16 0v3',faction:'M9 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6ZM2 20v-3a7 7 0 0 1 14 0v3M16 4a3 3 0 0 1 0 6M18 13a5 5 0 0 1 4 5v2',location:'M12 22s7-8 7-13a7 7 0 1 0-14 0c0 5 7 13 7 13ZM12 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',world:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2c-6 6-6 14 0 20 6-6 6-14 0-20Z',creature:'M12 13c-3 0-7 4-7 6s2 3 4 2l3-1 3 1c2 1 4 0 4-2s-4-6-7-6ZM5 7a2 3 0 1 0 0 6 2 3 0 0 0 0-6ZM10 2a2 3 0 1 0 0 6 2 3 0 0 0 0-6ZM16 3a2 3 0 1 0 0 6 2 3 0 0 0 0-6ZM20 8a2 3 0 1 0 0 6 2 3 0 0 0 0-6Z',flora:'M12 22V8M12 15C2 15 2 4 2 4c8 0 10 5 10 11ZM12 12c0-7 6-9 10-9 0 7-4 9-10 9Z',artifact:'M3 8l4-5h10l4 5-9 13ZM3 8h18M7 3l5 18 5-18','magic-system':'M12 2l2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z',default:'M12 5C9 3 5 3 2 4v15c4-1 7-1 10 1 3-2 6-2 10-1V4c-3-1-7-1-10 1Zm0 0v15'};
+function cardPlaceholder(type){
+ const media=el('span',undefined,'entry-media entry-placeholder');media.dataset.placeholder=type;media.setAttribute('aria-hidden','true');
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),p=document.createElementNS(ns,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('focusable','false');p.setAttribute('d',placeholderPaths[type]??placeholderPaths.default);svg.append(p);media.append(svg);return media;
 }
-const cardFitObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const {target} of entries)refreshCardFit(target);}):null;
-function releaseCardFit(root){for(const media of root.querySelectorAll('.entry-media'))cardFitObserver?.unobserve(media);}
+const textCollections=new Set(['ranks','professions','aons','chronology','literature']);
+// Text-only profiles are explicit, never inferred from search results or hidden art.
+function collectionMedia(collection,entries){return !textCollections.has(collection)||entries.some(e=>api.primaryArt(e))?'illustrated':'text';}
 // C07.9g.4b — one presentation primitive for projected entities and results.
  // Activation, classification, ordering and secondary links remain host-owned.
-function entityPresentation(host,e,{variant,title,classification,role,excerpt,workNames=[],includeMedia=true,accessibleName=title}){
+function entityPresentation(host,e,{variant,title,classification,role,excerpt,workNames=[],includeMedia=true,mediaSlot=true,accessibleName=title}){
  const result=variant==='result';
  host.dataset.entityPresentation=variant;
  host.setAttribute('aria-label',accessibleName);
- // Explicit projected primaryArt:null must remain text-only. A relationship
- // result never displays an image, even if its target has visible art.
+ // Only projected, visible artwork is eligible. Missing art receives a neutral type placeholder in illustrated collections. Relationship search results remain unchanged.
  const portrait=includeMedia?api.primaryArt(e):null;
  if(portrait){
   const img=image(portrait);img.alt='';
@@ -48,17 +45,18 @@ function entityPresentation(host,e,{variant,title,classification,role,excerpt,wo
    const orient=()=>{if(!img.naturalWidth||!img.naturalHeight)return;
     const ratio=img.naturalWidth/img.naturalHeight;
     media.dataset.mediaOrientation=ratio<.95?'portrait':ratio>1.05?'landscape':'square';
-    media.style.setProperty('--entry-source-ratio',String(ratio));refreshCardFit(media);
+    media.style.setProperty('--entry-source-ratio',String(ratio));
    };
    img.addEventListener('load',orient,{once:true});if(img.complete)orient();
-   media.append(img);host.append(media);cardFitObserver?.observe(media);
+   media.dataset.effectiveFit=media.dataset.mediaFit;
+   media.append(img);host.append(media);
   }
- }
+ }else if(!result&&mediaSlot)host.append(cardPlaceholder(e.type));
  const copy=el('span',undefined,result?'search-result-copy':'entry-content');
- if(classification)copy.append(el('span',classification,'small'));
+ if(classification||!result)copy.append(el('span',classification??'',result?'small':'small entry-classification'));
  copy.append(el('strong',title));
- if(role)copy.append(el('span',role,'small'));
- if(excerpt)copy.append(el('span',excerpt,result?'search-snippet':'entry-description'));
+ if(role||!result)copy.append(el('span',role??'',result?'small':'small entry-role'));
+ if(excerpt||!result)copy.append(el('span',excerpt??'',result?'search-snippet':'entry-description'));
  if(workNames.length)copy.append(el('span',workNames.join(' · '),'small'));
  host.append(copy);return host;
 }
@@ -158,13 +156,13 @@ function reading(){
  if(active?.startsWith('reading-')||active==='reset-reading-profile'||active==='wider-consent-toggle')focusReading(active);
 }
 
-function card(id,variant='gallery'){
+function card(id,variant='gallery',mediaSlot=true){
  const e=model.entities.get(id);if(!e)return null;
  const n=button('',()=>openDetail(id,n),'entry');
- return entityPresentation(n,e,{variant,title:e.name,classification:e.group??typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
+ return entityPresentation(n,e,{variant,mediaSlot,title:e.name,classification:e.group??typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
 }
 function galleryProfile(collection){return collection==='characters'||collection==='white-sand-groups'?'portrait':['places','locations','worlds'].includes(collection)?'wide':'landscape';}
-function grid(ids,variant='gallery',collection=''){const n=el('div',undefined,'entry-grid');n.dataset.galleryProfile=galleryProfile(collection);for(const id of [...new Set(ids)]){const c=card(id,variant);if(c)n.append(c);}if(!n.childElementCount)n.append(feedbackState('empty-collection','No entries available at this reading checkpoint.'));return n;}
+function grid(ids,variant='gallery',collection='',allIds=ids){const n=el('div',undefined,'entry-grid');n.dataset.galleryProfile=galleryProfile(collection);n.dataset.cardMedia=collectionMedia(collection,allIds.map(id=>model.entities.get(id)).filter(Boolean));for(const id of [...new Set(ids)]){const c=card(id,variant,n.dataset.cardMedia==='illustrated');if(c)n.append(c);}if(!n.childElementCount)n.append(feedbackState('empty-collection','No entries available at this reading checkpoint.'));return n;}
 function openArt(a,trigger){clearMilestonePreview();lastArtTrigger=trigger;dialogTheme(artView,detail.open?detail.dataset.cosTheme:route==='companion'?view.dataset.companionTheme:null);document.getElementById('art-title').textContent=a.stateLabel?a.title+' — '+a.stateLabel:a.title;const body=document.getElementById('art-body');body.replaceChildren(image(a,true));if(a.caption)body.append(el('p',a.caption));artView.showModal();document.getElementById('close-art').focus();}
 function references(refs){const d=el('details');d.append(el('summary','References (may contain spoilers)'));for(const r of refs){const a=anchor((r.label??'External reference')+' ↗',r.url);a.target='_blank';a.rel='noopener noreferrer';const row=el('p');row.append(a);d.append(row);}return d;}
 function privateReferences(refs){const d=el('details');d.append(el('summary','Edition sources'));for(const r of refs)d.append(el('p',r.citation+' · '+r.locator,'small'));return d;}
@@ -295,10 +293,10 @@ function library(){view.append(heading('Literary companions','Library','Choose a
  supplementaryGroup.append(supplementaryCards);supplementary.append(supplementaryGroup);view.append(supplementary);
 }
 
-function encyclopediaCard(e){
- return entityPresentation(anchor('',entityHref(e.id),'entry encyclopedia-entry'),e,{variant:'gallery',title:e.name,classification:typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
+function encyclopediaCard(e,mediaSlot){
+ return entityPresentation(anchor('',entityHref(e.id),'entry encyclopedia-entry'),e,{variant:'gallery',mediaSlot,title:e.name,classification:typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
 }
-function encyclopediaGrid(entries,collection){const grid=el('div',undefined,'entry-grid');grid.dataset.galleryProfile=galleryProfile(collection);for(const e of entries)grid.append(encyclopediaCard(e));return grid;}
+function encyclopediaGrid(entries,collection){const grid=el('div',undefined,'entry-grid');grid.dataset.galleryProfile=galleryProfile(collection);grid.dataset.cardMedia=collectionMedia(collection,entries);for(const e of entries)grid.append(encyclopediaCard(e,grid.dataset.cardMedia==='illustrated'));return grid;}
 function pendingWorldDirectory(names){
  const section=el('section',undefined,'catalogue-section');section.setAttribute('aria-label','World guides pending creation');
  section.append(el('h2','World guides pending creation'),el('p','These worlds are listed for orientation only. Their guides are not available yet.','muted catalogue-intro'));
@@ -343,7 +341,7 @@ function browsableSection(m,key){
  const sort=m.module==='elantris'?el('select'):null;if(sort){sort.setAttribute('aria-label','Sort entries');for(const [value,label] of [['collection','Collection order'],['name','Name A–Z']]){const option=el('option',label);option.value=value;sort.append(option);}if(key==='aons')sort.value='name';sort.addEventListener('change',update);}
  layout.setAttribute('role','group');layout.setAttribute('aria-label','Entry layout');layout.append(gallery,listButton);count.setAttribute('role','status');
  const toolbar=window.CosmericaExplorers.collectionControls(controls,{primary:[input],filters:m.module==='white-sand'||filter.options.length>1?[{control:filter,defaultValue:''}]:[],secondary:[...(sort?[sort]:[]),layout],onReset:update});
- function update(){toolbar.refresh();const p=window.CosmericaParity.sectionEntries(model,m,key,input.value,filter.value);count.textContent=p.ids.length+' / '+p.total+' entries';gallery.setAttribute('aria-pressed',String(!list));listButton.setAttribute('aria-pressed',String(list));const ids=sort?.value==='name'?[...p.ids].sort((a,b)=>model.entities.get(a).name.localeCompare(model.entities.get(b).name,'en')):p.ids;const cards=grid(ids,list?'list':'gallery',key);if(list)cards.classList.add('entry-list');releaseCardFit(results);results.replaceChildren(cards);if(!p.ids.length)cards.replaceChildren(feedbackState('no-match','No matching entries.'));}
+ function update(){toolbar.refresh();const p=window.CosmericaParity.sectionEntries(model,m,key,input.value,filter.value);count.textContent=p.ids.length+' / '+p.total+' entries';gallery.setAttribute('aria-pressed',String(!list));listButton.setAttribute('aria-pressed',String(list));const ids=sort?.value==='name'?[...p.ids].sort((a,b)=>model.entities.get(a).name.localeCompare(model.entities.get(b).name,'en')):p.ids;const cards=grid(ids,list?'list':'gallery',key,m.sections[key]??ids);if(list)cards.classList.add('entry-list');results.replaceChildren(cards);if(!p.ids.length)cards.replaceChildren(feedbackState('no-match','No matching entries.'));}
  input.addEventListener('input',update);filter.addEventListener('change',update);host.append(controls,count,results);update();return host;
 }
 function companion(){const resolved=companionAPI.resolve(model,routeState.workId,routeState.invalid);if(!resolved){currentWork=null;view.append(heading('Reading companion','Companion unavailable','This companion is not available at the current reading checkpoint.'),anchor('Return to Library','#library','entity-link'));return;}const {module:m,config}=resolved;if(currentWork!==m.workId){section=null;graphInitial=null;}currentWork=m.workId;const selected=companionAPI.selectSection(config,section);section=selected?.key??null;const e=model.entities.get(m.workId);view.dataset.companionTheme=config.theme;view.append(anchor('Return to Library','#library','entity-link companion-library-link'),heading('Reading companion',e.name,config.description));if(!selected){view.append(el('p','No sections are configured for this companion.','notice'));return;}const tabs=el('nav',undefined,'tabs');tabs.setAttribute('aria-label','Companion sections');for(const {key,label} of config.sections){const b=button(label,()=>{section=key;graphInitial=null;render();view.querySelector('button[aria-pressed="true"]')?.focus();});b.setAttribute('aria-pressed',String(key===section));tabs.append(b);}view.append(tabs,el('h2',selected.label));
@@ -360,7 +358,7 @@ if(selected.renderer==='glossary'){const controls=el('div',undefined,'explorer-c
   const links=el('div',undefined,'tabs');for(const n of entries){const link=button(n.label+' →',()=>{if(n.targetId)openDetail(n.targetId,link);else{section='lore';render();const id=(m.sections.lore??[]).find(id=>model.entities.get(id).facts.some(f=>f.key==='lore-category'&&f.value===n.category));if(id)openDetail(id,null);}});links.append(link);}if(links.childElementCount)host.append(links);
  },editionReferences:model.entities.get(g.id)?.privateReferences});
  results.append(row);
- }};query.addEventListener('input',update);category.addEventListener('change',update);approx.addEventListener('change',update);update();}else if(selected.renderer==='ribbon-ranks'){const lookup=el('div',undefined,'notice'),label=el('label','Ribbon lookup: '),input=el('input');input.type='range';input.min='1';input.max='24';input.value='5';input.setAttribute('aria-label','Number of ribbons');const output=el('p');output.setAttribute('role','status');const update=()=>{const n=Number(input.value),names=m.sections.ranks.filter(id=>{const fs=model.entities.get(id).facts,get=k=>fs.find(f=>f.key===k)?.value;return typeof get('minimum-ribbons')==='number'&&n>=get('minimum-ribbons')&&(get('maximum-unbounded')||n<=get('maximum-ribbons'));}).map(id=>model.entities.get(id).name);output.textContent=n+' ribbons · '+(names.join(' · ')||'No permanent rank range shown');};input.addEventListener('input',update);label.append(input);lookup.append(label,output,el('p','Ranges overlap; ranks are awarded rather than calculated.','small'));update();view.append(lookup);const cards=grid(m.sections.ranks);[...cards.children].forEach((c,i)=>{const color=m.rankColors[m.sections.ranks[i]];if(color){const swatch=el('span',undefined,'rank-swatch');swatch.style.backgroundColor=color;c.prepend(swatch);}});view.append(cards);}else if(['characters','places','lore','specimens'].includes(section)||m.module!=='white-sand'&&selected.renderer==='cards')view.append(browsableSection(m,section));else view.append(grid(m.sections[section]??[],'gallery',m.module==='white-sand'&&section==='groups'?'white-sand-groups':section));}
+ }};query.addEventListener('input',update);category.addEventListener('change',update);approx.addEventListener('change',update);update();}else if(selected.renderer==='ribbon-ranks'){const lookup=el('div',undefined,'notice'),label=el('label','Ribbon lookup: '),input=el('input');input.type='range';input.min='1';input.max='24';input.value='5';input.setAttribute('aria-label','Number of ribbons');const output=el('p');output.setAttribute('role','status');const update=()=>{const n=Number(input.value),names=m.sections.ranks.filter(id=>{const fs=model.entities.get(id).facts,get=k=>fs.find(f=>f.key===k)?.value;return typeof get('minimum-ribbons')==='number'&&n>=get('minimum-ribbons')&&(get('maximum-unbounded')||n<=get('maximum-ribbons'));}).map(id=>model.entities.get(id).name);output.textContent=n+' ribbons · '+(names.join(' · ')||'No permanent rank range shown');};input.addEventListener('input',update);label.append(input);lookup.append(label,output,el('p','Ranges overlap; ranks are awarded rather than calculated.','small'));update();view.append(lookup);const cards=grid(m.sections.ranks,'gallery','ranks');[...cards.children].forEach((c,i)=>{const color=m.rankColors[m.sections.ranks[i]];if(color){const swatch=el('span',undefined,'rank-swatch');swatch.style.backgroundColor=color;c.prepend(swatch);}});view.append(cards);}else if(['characters','places','lore','specimens'].includes(section)||m.module!=='white-sand'&&selected.renderer==='cards')view.append(browsableSection(m,section));else view.append(grid(m.sections[section]??[],'gallery',m.module==='white-sand'&&section==='groups'?'white-sand-groups':section));}
 function glossaryEntry(){
  const m=model.modules.find(m=>m.workId===routeState.workId),entries=m?.sections.glossary?.filter(g=>g.id===routeState.id)??[];
  if(!entries.length||!model.entities.has(routeState.id)){view.append(heading('Glossary','Entry unavailable','This entry is not available at the current reading checkpoint.'),anchor('Return to search','#search','entity-link'));return;}
@@ -368,7 +366,7 @@ function glossaryEntry(){
  for(const g of entries)view.append(glossaryContent(g,{context:'page',relatedActions:(host,links)=>{for(const n of links)if(n.targetId&&model.entities.has(n.targetId))host.append(anchor(n.label+' →',entityHref(n.targetId)),el('p'));},editionReferences:model.entities.get(g.id)?.privateReferences}));
  view.append(anchor('Open encyclopedia page',entityHref(routeState.id),'entity-link'),el('p'),button('Open '+model.entities.get(m.workId).name+' companion',()=>goCompanion(m.workId)),el('p'),anchor('Return to search','#search'));
 }
-function render(){clearMilestonePreview();searchUI.navigateAway();const readingHost=document.getElementById('reading'),readingHome=document.querySelector('.preview-bar');if(readingHost.parentElement!==readingHome)readingHome.insertBefore(readingHost,readingHome.querySelector('p.muted'));releaseCardFit(view);view.replaceChildren();delete view.dataset.companionTheme;for(const a of document.querySelectorAll('[data-route]')){if(a.dataset.route===route||route==='entity'&&a.dataset.route==='universe')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}if(route==='universe')universe();else if(route==='entity')encyclopedia();else if(route==='companion')companion();else if(route==='search'){view.append(heading('Discovery','Search','Results respect your selected reading checkpoints.'));searchUI.render(view);}else if(route==='reading-journey'){view.append(heading('Reading profile','My Reading Journey','Manage independent reading positions, storage and spoiler settings.'),readingHost);}else if(route==='glossary')glossaryEntry();else library();}
+function render(){clearMilestonePreview();searchUI.navigateAway();const readingHost=document.getElementById('reading'),readingHome=document.querySelector('.preview-bar');if(readingHost.parentElement!==readingHome)readingHome.insertBefore(readingHost,readingHome.querySelector('p.muted'));view.replaceChildren();delete view.dataset.companionTheme;for(const a of document.querySelectorAll('[data-route]')){if(a.dataset.route===route||route==='entity'&&a.dataset.route==='universe')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}if(route==='universe')universe();else if(route==='entity')encyclopedia();else if(route==='companion')companion();else if(route==='search'){view.append(heading('Discovery','Search','Results respect your selected reading checkpoints.'));searchUI.render(view);}else if(route==='reading-journey'){view.append(heading('Reading profile','My Reading Journey','Manage independent reading positions, storage and spoiler settings.'),readingHost);}else if(route==='glossary')glossaryEntry();else library();}
 function focusHeading(scroll=true){const h=view.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});if(scroll)window.scrollTo({top:0,behavior:'instant'});}}
 function navigate(event){closeDialogs();graphInitial=null;const previous=route;routeState=universeAPI.parseRoute(location.hash);route=routeState.route;if(route==='companion'&&previous!=='companion')section=null;render();reading();if(event||['entity','universe','search','glossary','reading-journey'].includes(route))focusHeading();}
 // A fragment-only skip link must not enter the application's hash router.

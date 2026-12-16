@@ -406,41 +406,78 @@ main,main [id],main :focus-visible{scroll-margin-top:calc(var(--cos-masthead-hei
 .skip:focus{z-index:40}
 @media(prefers-reduced-motion:reduce){.masthead{transition:none}}
 
-/* C07.13c: presentation mode owns geometry; projected artwork owns fitting only.
-   One thumbnail column in List, one media ratio per Gallery collection. */
-.entry-grid{--entry-gallery-ratio:4/3}
-.entry-grid:has(> .entry[data-entity-presentation]){align-items:start}
+/* C07.13c fixed geometry: stable collection dimensions, not per-row stretch.
+   Full content remains in the existing entity detail. All sizes are relative to text. */
+.entry-grid{--entry-gallery-ratio:4/3;--entry-copy-height:12rem;--entry-list-height:11rem;--entry-list-thumb:clamp(5rem,22vw,9rem)}
 .entry-grid[data-gallery-profile="portrait"]{--entry-gallery-ratio:3/4}
 .entry-grid[data-gallery-profile="wide"]{--entry-gallery-ratio:16/9}
-.entry[data-entity-presentation]{align-self:start;min-width:0}
-.entry[data-entity-presentation] > .entry-content{
- display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
- gap:var(--cos-space-1);min-width:0;width:100%;box-sizing:border-box
+.entry-grid:has(> .entry[data-entity-presentation]){align-items:start}
+.entry-grid > .entry[data-entity-presentation]{position:relative;align-self:start;min-width:0;box-sizing:border-box}
+.entry-grid > .entry[data-entity-presentation] > .entry-content{
+ display:grid;grid-template-rows:1.25rem 2.9rem 1.25rem 3.9rem;align-content:start;align-items:start;
+ gap:.2rem;min-width:0;min-height:0;width:100%;padding:.75rem;box-sizing:border-box;overflow:hidden
 }
-.entry[data-entity-presentation] > .entry-content > .small{margin:0;overflow-wrap:anywhere}
-.entry[data-entity-presentation] > .entry-content > strong{overflow-wrap:anywhere}
-.entry[data-entity-presentation] > .entry-content > .entry-description{margin:var(--cos-space-1) 0 0;overflow-wrap:anywhere}
-.entry[data-entity-presentation] > .entry-media{
+.entry-grid > .entry[data-entity-presentation] > .entry-content > *{min-width:0;min-height:0;margin:0;overflow:hidden;overflow-wrap:anywhere}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > .small{line-height:1.25rem;white-space:nowrap;text-overflow:ellipsis}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > strong{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.45rem;max-height:2.9rem
+}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > .entry-description{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-height:1.3rem;max-height:3.9rem
+}
+.entry-grid > .entry[data-entity-presentation] > .entry-media{
  display:block;position:relative;overflow:hidden;min-width:0;background:var(--surface)
 }
-.entry[data-entity-presentation] > .entry-media > img{
+.entry-grid > .entry[data-entity-presentation] > .entry-media > img{
  position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;
- min-height:0;aspect-ratio:auto;object-fit:contain;object-position:50% 50%;border-radius:0;background:transparent
+ min-height:0;aspect-ratio:auto;object-fit:cover;object-position:50% 50%;border-radius:0;background:transparent
 }
-.entry[data-entity-presentation] > .entry-media[data-media-fit="cover"][data-effective-fit="cover"] > img{object-fit:cover}
-.entry[data-entity-presentation] > .entry-media[data-portrait-family="true"][data-effective-fit="cover"] > img{object-position:50% 0%}
-.entry[data-entity-presentation="gallery"] > .entry-media{width:100%;aspect-ratio:var(--entry-gallery-ratio,4/3);flex:none}
-.entry-grid.entry-list{grid-template-columns:minmax(0,1fr);--entry-list-thumb:clamp(5rem,22vw,9rem)}
-.entry-list .entry[data-entity-presentation="list"]{
+.entry-grid > .entry[data-entity-presentation] > .entry-media[data-media-fit="contain"] > img{object-fit:contain}
+.entry-grid > .entry[data-entity-presentation] > .entry-media[data-portrait-family="true"] > img{object-position:50% 24%}
+.entry-grid > .entry[data-entity-presentation] > .entry-placeholder{
+ display:grid;place-items:center;background:var(--cos-media);color:var(--cos-accent)
+}
+.entry-placeholder svg{width:clamp(1.5rem,30%,3.5rem);height:auto;fill:none;stroke:currentColor;stroke-width:1.15;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
+.entry-grid > .entry[data-entity-presentation="gallery"] > .entry-media{width:100%;aspect-ratio:var(--entry-gallery-ratio);flex:none}
+.entry-grid > .entry[data-entity-presentation="gallery"] > .entry-content{height:var(--entry-copy-height);flex:none}
+.entry-grid > .entry[data-entity-presentation="gallery"] > .rank-swatch{position:absolute;inset:0 0 auto;height:12px;z-index:1}
+.entry-grid > .entry[data-entity-presentation="gallery"]:has(>.rank-swatch) > .entry-content{padding-top:1.25rem}
+.entry-grid.entry-list{grid-template-columns:minmax(0,1fr)}
+.entry-grid.entry-list > .entry[data-entity-presentation="list"]{
  display:grid;grid-template-columns:minmax(0,var(--entry-list-thumb)) minmax(0,1fr);
- align-items:stretch
+ grid-template-rows:minmax(0,1fr);align-items:stretch;height:var(--entry-list-height)
 }
-.entry-list .entry[data-entity-presentation="list"]:not(:has(>.entry-media)){grid-template-columns:minmax(0,1fr)}
-.entry-list .entry[data-entity-presentation="list"] > .entry-media::before{
- content:"";display:block;width:100%;aspect-ratio:1
+.entry-grid.entry-list > .entry[data-entity-presentation="list"]:not(:has(>.entry-media)){grid-template-columns:minmax(0,1fr)}
+.entry-grid.entry-list > .entry[data-entity-presentation="list"] > .entry-content{
+ height:100%;align-self:stretch;grid-template-rows:1.25rem 1.45rem 1.25rem 3.9rem
 }
-.entry-list .entry[data-entity-presentation="list"] > .entry-content{align-self:stretch}
+.entry-grid.entry-list > .entry[data-entity-presentation="list"] > .entry-content > strong{-webkit-line-clamp:1;max-height:1.45rem}
 @media(max-width:600px){
- .entry-list .entry[data-entity-presentation="list"] > .entry-content{padding:.75rem}
- #view[data-companion-theme=sel] .entry-list .entry[data-entity-presentation="list"] > .entry-content{padding:.75rem}
+ .entry-grid{--entry-list-height:12rem}
+ .entry-grid.entry-list > .entry[data-entity-presentation="list"] > .entry-content{grid-template-rows:1.25rem 2.9rem 1.25rem 3.9rem;padding:.75rem}
+ .entry-grid.entry-list > .entry[data-entity-presentation="list"] > .entry-content > strong{-webkit-line-clamp:2;max-height:2.9rem}
+ #view[data-companion-theme=sel] .entry-grid.entry-list > .entry[data-entity-presentation="list"] > .entry-content{padding:.75rem}
+}
+
+/* Fixed geometry refinement: reserve the outside box, not invisible gaps
+   between short metadata fields. Wider scene thumbnails protect composition. */
+.entry-grid{--entry-copy-height:11.5rem;--entry-list-height:10rem;--entry-list-thumb:clamp(6rem,38%,15rem)}
+.entry-grid[data-gallery-profile="portrait"]{--entry-list-thumb:clamp(6rem,32%,8rem)}
+.entry-grid > .entry[data-entity-presentation] > .entry-content{
+ display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;gap:.18rem
+}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > *{flex:none}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > :empty{display:none}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > .small{line-height:1.15rem}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > .entry-role{margin-top:.12rem}
+.entry-grid > .entry[data-entity-presentation] > .entry-content > .entry-description{margin-top:.18rem}
+.entry-grid > .entry[data-entity-presentation] > .entry-media > img[src$="/ashe-opening.webp"]{object-position:65% 44%}
+.entry-grid > .entry[data-entity-presentation="list"] > .entry-media > img[src$="/marken.webp"],
+.entry-grid > .entry[data-entity-presentation="list"] > .entry-media > img[src$="/karak.webp"],
+.entry-grid > .entry[data-entity-presentation="list"] > .entry-media > img[src$="/sandling.webp"]{object-position:76% 50%}
+@media(max-width:600px){
+ .entry-grid{--entry-list-height:10rem}
+ .entry-grid.entry-list > .entry[data-entity-presentation] > .entry-content{padding:.55rem .6rem}
+ #view[data-companion-theme=sel] .entry-grid.entry-list > .entry[data-entity-presentation="list"] > .entry-content{padding:.55rem .6rem}
+ .entry-grid.entry-list > .entry[data-entity-presentation] > .entry-content > .entry-description{-webkit-line-clamp:2;max-height:2.6rem}
 }
