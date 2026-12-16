@@ -5,13 +5,13 @@
     "app/explorers.js": "564c4d11a9135453439761abcbbc2b01b0f9f2d73969ff75ea3ab4a30c32bd04",
     "app/parity.js": "1af435b7413e076c83c914f48df2dc2adbd40c0cf6c377a6f587230619f1f5d4",
     "app/projection.js": "0af5b2a56f4c58c9671d6e0b772b3a4f4649f69bf367ce328eb6624cb2048960",
-    "app/reading-journey.js": "9af08a84b983a1a8d8082464358b6db3bd782e7f289b3ef736e253dc48eb1154",
+    "app/reading-journey.js": "b42be98b2d08794661cc5225ffe1567a1a4b742fe5cfbd563e1c70fb407e359b",
     "app/reading-profile.js": "52de25ee76e36bb2534055f72be389f29c1f4fecf906eb6de27ffaea4811c27a",
     "app/search-ui.js": "4a359cdbfb4174dd42a8747c5cd4c01b4d3e1619dc924e269e15db505e9f5924",
     "app/search.js": "94c7e058d963e92743c223f3b47037f36bfdc3bccb022faedd2fe9c397324ee7",
     "app/shared-data.js": "f8aeae8eef84f0591b782524c757bdc20528807ddfaaab8b78653576ea4e60b5",
     "app/shared.js": "3bec43c60f98147264179ef3a44374c0d101ae62189e58d59636f45b81d71200",
-    "app/styles/shared.css": "b48d147c6b14a96870a6a45faa10f2ab465a4623f36bf0bd8c28bf3ba9c66ac2",
+    "app/styles/shared.css": "c8cfaa60e86da04184865de7b919be1df10f34f898f3b215d785b88a258f4fde",
     "app/styles/site.css": "003d0313505aeeb758cab7d051c9adc6b63bdc1d906118db661c2abb08f8de9c",
     "app/universe.js": "ea056fc55f7ece564e8a47ab55471662aff22ba1521dd281f438eb72441fa02a",
     "app/white-sand-visuals.js": "3d3a246f30f36dd9a3f38794320a2ce0acbc188f28b2d183f9aeacd65556bd18",
@@ -107,10 +107,10 @@
     "assets/white-sand/specimens/shalrim.webp": "989e84650f8f1943e65bfcc93c1f3a7e56bb5f32597de3420a097bce1ff309ac",
     "assets/white-sand/specimens/terha.webp": "684e13ff394e1b0495e4e0302e49c8e8e779bc16def71369eb167245dc895c5c",
     "assets/white-sand/specimens/tonk.webp": "bfbab13f6ca7445c662984f4331be99908a572150f6ab1054a3558427d4b0d7c",
-    "index.html": "f405446dfe8c612994e8d7026a1b555855940082b85fd32535ecbdb3107abe58",
-    "shared.html": "b46cfee002c8eebe5eb6fe2b34774ff73a25b8efccac31ef2dc37799f74b0b31"
+    "index.html": "a24275b016d949158bac145d9cba905d80decb0a2ee25c4d5c66b4f2e5c395ed",
+    "shared.html": "2817ea3818376a23212194b5dfdd7322b4e82e2c57aa1f44dd83b523a6d5146f"
   },
-  "releaseId": "706df98041bbda859d4e2ace3f8091ed9dcef3e10f96de8e5a2a19c00142e28c",
-  "sourceCommit": "5418da8991f1a0e2990bf50c4746be71472bc143",
+  "releaseId": "04e66510a43fa8864a7671ef7a7dbf037cbe088498533ad261cbaa42f97a749d",
+  "sourceCommit": "806efd2706a4f9192749a61bf78f7d2e8f788562",
   "version": 1
 }

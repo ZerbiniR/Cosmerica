@@ -104,7 +104,7 @@ function create({getCheckpoint,onApply,getAdapter=adapterFor}){
  const button=(value,fn,cls)=>{const n=el('button',value,cls);n.type='button';n.addEventListener('click',fn);return n;};
  const journeyDialog=el('dialog',undefined,'journey-dialog');journeyDialog.id='reading-journey-dialog';journeyDialog.setAttribute('aria-labelledby','journey-title');document.body.append(journeyDialog);
  let journey=null;const notices=new Map();
- const restoreFocus=id=>{if(!id)return;const target=document.getElementById(id);if(!target)return;const closed=target.closest('#global-reading-context:not([open])');(closed?.querySelector('summary')??target).focus({preventScroll:true});};
+ const restoreFocus=id=>{if(!id)return;const target=document.getElementById(id);if(!target)return;if(target.closest('.masthead'))headerScroll?.reveal();const closed=target.closest('#global-reading-context:not([open])');(closed?.querySelector('summary')??target).focus({preventScroll:true});};
  function close({external=false}={}){
   const j=journey;if(!j&&!journeyDialog.open)return null;
   const opener=j?j.openerId:null;
@@ -197,12 +197,12 @@ function quickAccess({editor,getEditions,getCheckpoint,getCurrentWork=()=>null,p
  let locked=false,scrollX=0,scrollY=0,bodyStyle=null,rootOverflow='';
  const lock=()=>{if(locked)return;locked=true;scrollX=window.scrollX;scrollY=window.scrollY;
   const style=document.body.style;bodyStyle={position:style.position,top:style.top,left:style.left,right:style.right,width:style.width,overflow:style.overflow};
-  rootOverflow=document.documentElement.style.overflow;document.documentElement.style.overflow='hidden';
+  rootOverflow=document.documentElement.style.overflow;headerScroll?.lock(scrollY);document.documentElement.style.overflow='hidden';
   Object.assign(style,{position:'fixed',top:-scrollY+'px',left:-scrollX+'px',right:'0',width:'100%',overflow:'hidden'});
  };
- const unlock=()=>{if(!locked)return;locked=false;Object.assign(document.body.style,bodyStyle);document.documentElement.style.overflow=rootOverflow;window.scrollTo({left:scrollX,top:scrollY,behavior:'instant'});bodyStyle=null;};
+ const unlock=()=>{if(!locked)return;locked=false;Object.assign(document.body.style,bodyStyle);document.documentElement.style.overflow=rootOverflow;window.scrollTo({left:scrollX,top:scrollY,behavior:'instant'});headerScroll?.unlock();bodyStyle=null;};
  const close=(restore=false)=>{if(dialog.open)dialog.close();unlock();dialog.replaceChildren();trigger.setAttribute('aria-expanded','false');if(restore)trigger.focus({preventScroll:true});};
- const layout=()=>{if(matchMedia('(max-width:700px)').matches)return;const r=trigger.getBoundingClientRect();dialog.style.setProperty('--quick-top',Math.max(8,r.bottom+8)+'px');dialog.style.setProperty('--quick-right',Math.max(8,innerWidth-r.right)+'px');};
+ const layout=()=>{if(matchMedia('(max-width:700px)').matches)return;const r=trigger.getBoundingClientRect();dialog.style.setProperty('--quick-top',(trigger.closest('.masthead').offsetHeight+8)+'px');dialog.style.setProperty('--quick-right',Math.max(8,innerWidth-r.right)+'px');};
  function show(){
   if(dialog.open){close(true);return;}
   const header=el('div',undefined,'reading-quick-head'),title=el('h2','Reading Journey'),dismiss=el('button','Close');title.id='reading-quick-title';dismiss.type='button';dismiss.addEventListener('click',()=>close(true));header.append(title,dismiss);
@@ -232,7 +232,7 @@ function quickAccess({editor,getEditions,getCheckpoint,getCurrentWork=()=>null,p
   const warning=getStorageStatus();if(warning){const status=el('p',warning,'reading-quick-warning');status.setAttribute('role','status');body.append(status);}
   const footer=el('div',undefined,'reading-quick-footer'),full=el('a','Open My Reading Journey','reading-quick-full');full.href=profileHref;full.setAttribute('aria-label','Open My Reading Journey');full.addEventListener('click',()=>close(false));footer.append(full);
   const consent=el('p',getWiderConsent()?'Wider-Cosmere spoilers enabled for this session.':'Wider-Cosmere spoilers off.','reading-quick-spoiler');consent.dataset.consent=getWiderConsent()?'enabled':'off';footer.append(consent,el('p',getSafetyNote(),'reading-quick-safety'));
-  dialog.append(header,body,footer);renderList();layout();lock();dialog.showModal();trigger.setAttribute('aria-expanded','true');dismiss.focus({preventScroll:true});
+  dialog.append(header,body,footer);renderList();headerScroll?.reveal();layout();lock();dialog.showModal();trigger.setAttribute('aria-expanded','true');dismiss.focus({preventScroll:true});
  }
  trigger.addEventListener('click',event=>{event.preventDefault();show();});trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);trigger.setAttribute('aria-expanded','false');
  dialog.addEventListener('cancel',event=>{event.preventDefault();close(true);});
@@ -248,6 +248,42 @@ function headerOverflow(){
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav.hasAttribute('data-expanded')){close();control.focus();}});
  window.addEventListener('resize',close);
 }
+// Shared directional header. Sticky positioning retains the normal-flow space;
+ // only the masthead moves, never the page content or global search.
+function scrollAwareHeader(){
+ const masthead=document.querySelector('.masthead');if(!masthead)return null;
+ const root=document.documentElement,threshold=14;
+ const position=()=>Math.max(0,Math.min(window.scrollY,Math.max(0,root.scrollHeight-innerHeight)));
+ let last=position(),travel=0,direction=0,locked=false,modalOpen=false,frame=0;
+ const rebase=()=>{last=position();travel=0;direction=0;};
+ const reveal=()=>{masthead.removeAttribute('data-scroll-hidden');rebase();};
+ const pinned=()=>locked||modalOpen||Boolean(masthead.querySelector('nav[data-expanded],:focus-visible'));
+ const update=()=>{
+  frame=0;const y=position(),delta=y-last;last=y;
+  if(y<=8||pinned()){reveal();return;}
+  if(!delta)return;
+  const sign=Math.sign(delta);if(sign!==direction){direction=sign;travel=0;}travel+=Math.abs(delta);
+  if(travel<threshold)return;
+  if(sign<0)reveal();
+  else if(y>=masthead.offsetHeight){masthead.setAttribute('data-scroll-hidden','true');travel=0;}
+ };
+ const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
+ window.addEventListener('scroll',schedule,{passive:true});
+ // A keyboard focus target must become visible even while the bar is hidden.
+ masthead.addEventListener('focusin',reveal);
+ window.addEventListener('hashchange',reveal);
+ window.addEventListener('pageshow',reveal);
+ window.addEventListener('resize',rebase);
+ const size=()=>root.style.setProperty('--cos-masthead-height',masthead.offsetHeight+'px');
+ size();if(typeof ResizeObserver!=='undefined')new ResizeObserver(size).observe(masthead);
+ const observer=new MutationObserver(()=>{
+  const open=Boolean(document.querySelector('dialog[open]'));
+  if(open!==modalOpen){modalOpen=open;reveal();}
+ });
+ observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['open']});
+ return Object.freeze({reveal,lock(y){locked=true;reveal();masthead.style.setProperty('--cos-masthead-lock-offset',y+'px');masthead.setAttribute('data-scroll-locked','true');},unlock(){masthead.removeAttribute('data-scroll-locked');masthead.style.removeProperty('--cos-masthead-lock-offset');locked=false;reveal();}});
+}
+const headerScroll=typeof document!=='undefined'?scrollAwareHeader():null;
 if(typeof document!=='undefined')headerOverflow();
 window.CosmericaReadingJourney=Object.freeze({supports,resolve,preview,create,quickAccess,quickEntries});
 // The homepage has no projection renderer; reuse the same exact profile store
