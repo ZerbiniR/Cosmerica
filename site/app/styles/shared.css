@@ -406,9 +406,12 @@ main,main [id],main :focus-visible{scroll-margin-top:calc(var(--cos-masthead-hei
 .skip:focus{z-index:40}
 @media(prefers-reduced-motion:reduce){.masthead{transition:none}}
 
-/* C07.13c: shared card presentation. Media has its own box, not padding
-   or alignment inherited from the copy. Keep original media outside cards. */
+/* C07.13c: presentation mode owns geometry; projected artwork owns fitting only.
+   One thumbnail column in List, one media ratio per Gallery collection. */
+.entry-grid{--entry-gallery-ratio:4/3}
 .entry-grid:has(> .entry[data-entity-presentation]){align-items:start}
+.entry-grid[data-gallery-profile="portrait"]{--entry-gallery-ratio:3/4}
+.entry-grid[data-gallery-profile="wide"]{--entry-gallery-ratio:16/9}
 .entry[data-entity-presentation]{align-self:start;min-width:0}
 .entry[data-entity-presentation] > .entry-content{
  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;
@@ -418,39 +421,26 @@ main,main [id],main :focus-visible{scroll-margin-top:calc(var(--cos-masthead-hei
 .entry[data-entity-presentation] > .entry-content > strong{overflow-wrap:anywhere}
 .entry[data-entity-presentation] > .entry-content > .entry-description{margin:var(--cos-space-1) 0 0;overflow-wrap:anywhere}
 .entry[data-entity-presentation] > .entry-media{
- display:block;position:relative;overflow:hidden;min-width:0;
- background:var(--cos-media);--entry-fallback-ratio:4/3;
- --entry-frame-ratio:var(--entry-source-ratio,var(--entry-fallback-ratio))
+ display:block;position:relative;overflow:hidden;min-width:0;background:var(--surface)
 }
-.entry[data-entity-presentation] > .entry-media[data-media-orientation="portrait"]{--entry-fallback-ratio:3/4}
-.entry[data-entity-presentation] > .entry-media[data-media-orientation="square"]{--entry-fallback-ratio:1}
-.entry[data-entity-presentation] > .entry-media[data-portrait-family="true"]{--entry-frame-ratio:3/4}
 .entry[data-entity-presentation] > .entry-media > img{
  position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;
- min-height:0;aspect-ratio:auto;object-fit:cover;object-position:50% 50%;border-radius:0
+ min-height:0;aspect-ratio:auto;object-fit:contain;object-position:50% 50%;border-radius:0;background:transparent
 }
-.entry[data-entity-presentation] > .entry-media[data-portrait-family="true"] > img{object-position:50% 0%}
-.entry[data-entity-presentation] > .entry-media[data-media-fit="contain"] > img{object-fit:contain}
-.entry[data-entity-presentation="gallery"] > .entry-media{width:100%;aspect-ratio:var(--entry-frame-ratio);flex:none}
+.entry[data-entity-presentation] > .entry-media[data-media-fit="cover"][data-effective-fit="cover"] > img{object-fit:cover}
+.entry[data-entity-presentation] > .entry-media[data-portrait-family="true"][data-effective-fit="cover"] > img{object-position:50% 0%}
+.entry[data-entity-presentation="gallery"] > .entry-media{width:100%;aspect-ratio:var(--entry-gallery-ratio,4/3);flex:none}
+.entry-grid.entry-list{grid-template-columns:minmax(0,1fr);--entry-list-thumb:clamp(5rem,22vw,9rem)}
 .entry-list .entry[data-entity-presentation="list"]{
- display:grid;grid-template-columns:minmax(0,clamp(5rem,24%,9rem)) minmax(0,1fr);
+ display:grid;grid-template-columns:minmax(0,var(--entry-list-thumb)) minmax(0,1fr);
  align-items:stretch
 }
 .entry-list .entry[data-entity-presentation="list"]:not(:has(>.entry-media)){grid-template-columns:minmax(0,1fr)}
-.entry-list .entry[data-entity-presentation="list"]:has(>.entry-media[data-media-orientation="landscape"]),
-.entry-list .entry[data-entity-presentation="list"]:has(>.entry-media[data-media-orientation="square"]){
- grid-template-columns:minmax(0,clamp(8rem,38%,16rem)) minmax(0,1fr)
-}
 .entry-list .entry[data-entity-presentation="list"] > .entry-media::before{
- content:"";display:block;width:100%;aspect-ratio:var(--entry-frame-ratio)
+ content:"";display:block;width:100%;aspect-ratio:1
 }
 .entry-list .entry[data-entity-presentation="list"] > .entry-content{align-self:stretch}
-/* On narrow screens, preserve complete non-character compositions,
-   including portrait-oriented group scenes, rather than deep narrow crops. */
 @media(max-width:600px){
- .entry-list .entry[data-entity-presentation="list"]:has(>.entry-media:not([data-portrait-family="true"])){
-  grid-template-columns:minmax(0,1fr)
- }
  .entry-list .entry[data-entity-presentation="list"] > .entry-content{padding:.75rem}
  #view[data-companion-theme=sel] .entry-list .entry[data-entity-presentation="list"] > .entry-content{padding:.75rem}
 }

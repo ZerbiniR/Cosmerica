@@ -9,6 +9,18 @@ const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefine
 function button(text,fn,cls){const n=el('button',text,cls);n.type='button';n.addEventListener('click',fn);return n;}
 function anchor(text,href,cls){const n=el('a',text,cls);n.href=href;return n;}
 function image(a,full=false){const n=el('img');n.alt=a.alt;n.loading=full?'eager':'lazy';n.decoding='async';n.fetchPriority=full?'high':'low';n.src=window.CosmericaAssetURL?.(a.path)??a.path;return n;}
+// Mode determines layout; image composition determines only the safe fitting policy.
+// Conservative crop budget keeps group/scene information and original artwork intact.
+function refreshCardFit(media){
+ const img=media.querySelector('img'),r=media.getBoundingClientRect();
+ if(!img?.naturalWidth||!img.naturalHeight||!r.width||!r.height)return;
+ const ratio=img.naturalWidth/img.naturalHeight,frame=r.width/r.height;
+ const retained=Math.min(frame/ratio,ratio/frame);
+ const floor=media.dataset.portraitFamily==='true'?.72:.90;
+ media.dataset.effectiveFit=media.dataset.mediaFit==='contain'||retained<floor?'contain':'cover';
+}
+const cardFitObserver=typeof ResizeObserver==='function'?new ResizeObserver(entries=>{for(const {target} of entries)refreshCardFit(target);}):null;
+function releaseCardFit(root){for(const media of root.querySelectorAll('.entry-media'))cardFitObserver?.unobserve(media);}
 // C07.9g.4b — one presentation primitive for projected entities and results.
  // Activation, classification, ordering and secondary links remain host-owned.
 function entityPresentation(host,e,{variant,title,classification,role,excerpt,workNames=[],includeMedia=true,accessibleName=title}){
@@ -36,10 +48,10 @@ function entityPresentation(host,e,{variant,title,classification,role,excerpt,wo
    const orient=()=>{if(!img.naturalWidth||!img.naturalHeight)return;
     const ratio=img.naturalWidth/img.naturalHeight;
     media.dataset.mediaOrientation=ratio<.95?'portrait':ratio>1.05?'landscape':'square';
-    media.style.setProperty('--entry-source-ratio',String(ratio));
+    media.style.setProperty('--entry-source-ratio',String(ratio));refreshCardFit(media);
    };
    img.addEventListener('load',orient,{once:true});if(img.complete)orient();
-   media.append(img);host.append(media);
+   media.append(img);host.append(media);cardFitObserver?.observe(media);
   }
  }
  const copy=el('span',undefined,result?'search-result-copy':'entry-content');
@@ -151,7 +163,8 @@ function card(id,variant='gallery'){
  const n=button('',()=>openDetail(id,n),'entry');
  return entityPresentation(n,e,{variant,title:e.name,classification:e.group??typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
 }
-function grid(ids,variant='gallery'){const n=el('div',undefined,'entry-grid');for(const id of [...new Set(ids)]){const c=card(id,variant);if(c)n.append(c);}if(!n.childElementCount)n.append(feedbackState('empty-collection','No entries available at this reading checkpoint.'));return n;}
+function galleryProfile(collection){return collection==='characters'||collection==='white-sand-groups'?'portrait':['places','locations','worlds'].includes(collection)?'wide':'landscape';}
+function grid(ids,variant='gallery',collection=''){const n=el('div',undefined,'entry-grid');n.dataset.galleryProfile=galleryProfile(collection);for(const id of [...new Set(ids)]){const c=card(id,variant);if(c)n.append(c);}if(!n.childElementCount)n.append(feedbackState('empty-collection','No entries available at this reading checkpoint.'));return n;}
 function openArt(a,trigger){clearMilestonePreview();lastArtTrigger=trigger;dialogTheme(artView,detail.open?detail.dataset.cosTheme:route==='companion'?view.dataset.companionTheme:null);document.getElementById('art-title').textContent=a.stateLabel?a.title+' — '+a.stateLabel:a.title;const body=document.getElementById('art-body');body.replaceChildren(image(a,true));if(a.caption)body.append(el('p',a.caption));artView.showModal();document.getElementById('close-art').focus();}
 function references(refs){const d=el('details');d.append(el('summary','References (may contain spoilers)'));for(const r of refs){const a=anchor((r.label??'External reference')+' ↗',r.url);a.target='_blank';a.rel='noopener noreferrer';const row=el('p');row.append(a);d.append(row);}return d;}
 function privateReferences(refs){const d=el('details');d.append(el('summary','Edition sources'));for(const r of refs)d.append(el('p',r.citation+' · '+r.locator,'small'));return d;}
@@ -285,7 +298,7 @@ function library(){view.append(heading('Literary companions','Library','Choose a
 function encyclopediaCard(e){
  return entityPresentation(anchor('',entityHref(e.id),'entry encyclopedia-entry'),e,{variant:'gallery',title:e.name,classification:typeNames[e.type]??e.type,role:e.role,excerpt:e.description});
 }
-function encyclopediaGrid(entries){const grid=el('div',undefined,'entry-grid');for(const e of entries)grid.append(encyclopediaCard(e));return grid;}
+function encyclopediaGrid(entries,collection){const grid=el('div',undefined,'entry-grid');grid.dataset.galleryProfile=galleryProfile(collection);for(const e of entries)grid.append(encyclopediaCard(e));return grid;}
 function pendingWorldDirectory(names){
  const section=el('section',undefined,'catalogue-section');section.setAttribute('aria-label','World guides pending creation');
  section.append(el('h2','World guides pending creation'),el('p','These worlds are listed for orientation only. Their guides are not available yet.','muted catalogue-intro'));
@@ -300,7 +313,7 @@ function universe(){
  view.append(heading('Interconnected knowledge',active?active.label:'Universe',active?'Browse entries available at your current reading checkpoint.':'Explore worlds, people, magic and material culture through a shared encyclopedia.'));
  if(active){
   view.append(anchor('All Universe categories','#universe','entity-link'),el('p',active.entries.length+' visible entries','muted'));
-  if(active.entries.length)view.append(encyclopediaGrid(active.entries));else view.append(feedbackState('empty-collection','No entries available at this reading checkpoint.','notice'));
+  if(active.entries.length)view.append(encyclopediaGrid(active.entries,active.id));else view.append(feedbackState('empty-collection','No entries available at this reading checkpoint.','notice'));
   if(active.id==='worlds'&&pendingWorlds.length)view.append(pendingWorldDirectory(pendingWorlds));
   return;
  }
@@ -330,7 +343,7 @@ function browsableSection(m,key){
  const sort=m.module==='elantris'?el('select'):null;if(sort){sort.setAttribute('aria-label','Sort entries');for(const [value,label] of [['collection','Collection order'],['name','Name A–Z']]){const option=el('option',label);option.value=value;sort.append(option);}if(key==='aons')sort.value='name';sort.addEventListener('change',update);}
  layout.setAttribute('role','group');layout.setAttribute('aria-label','Entry layout');layout.append(gallery,listButton);count.setAttribute('role','status');
  const toolbar=window.CosmericaExplorers.collectionControls(controls,{primary:[input],filters:m.module==='white-sand'||filter.options.length>1?[{control:filter,defaultValue:''}]:[],secondary:[...(sort?[sort]:[]),layout],onReset:update});
- function update(){toolbar.refresh();const p=window.CosmericaParity.sectionEntries(model,m,key,input.value,filter.value);count.textContent=p.ids.length+' / '+p.total+' entries';gallery.setAttribute('aria-pressed',String(!list));listButton.setAttribute('aria-pressed',String(list));const ids=sort?.value==='name'?[...p.ids].sort((a,b)=>model.entities.get(a).name.localeCompare(model.entities.get(b).name,'en')):p.ids;const cards=grid(ids,list?'list':'gallery');if(list)cards.classList.add('entry-list');results.replaceChildren(cards);if(!p.ids.length)cards.replaceChildren(feedbackState('no-match','No matching entries.'));}
+ function update(){toolbar.refresh();const p=window.CosmericaParity.sectionEntries(model,m,key,input.value,filter.value);count.textContent=p.ids.length+' / '+p.total+' entries';gallery.setAttribute('aria-pressed',String(!list));listButton.setAttribute('aria-pressed',String(list));const ids=sort?.value==='name'?[...p.ids].sort((a,b)=>model.entities.get(a).name.localeCompare(model.entities.get(b).name,'en')):p.ids;const cards=grid(ids,list?'list':'gallery',key);if(list)cards.classList.add('entry-list');releaseCardFit(results);results.replaceChildren(cards);if(!p.ids.length)cards.replaceChildren(feedbackState('no-match','No matching entries.'));}
  input.addEventListener('input',update);filter.addEventListener('change',update);host.append(controls,count,results);update();return host;
 }
 function companion(){const resolved=companionAPI.resolve(model,routeState.workId,routeState.invalid);if(!resolved){currentWork=null;view.append(heading('Reading companion','Companion unavailable','This companion is not available at the current reading checkpoint.'),anchor('Return to Library','#library','entity-link'));return;}const {module:m,config}=resolved;if(currentWork!==m.workId){section=null;graphInitial=null;}currentWork=m.workId;const selected=companionAPI.selectSection(config,section);section=selected?.key??null;const e=model.entities.get(m.workId);view.dataset.companionTheme=config.theme;view.append(anchor('Return to Library','#library','entity-link companion-library-link'),heading('Reading companion',e.name,config.description));if(!selected){view.append(el('p','No sections are configured for this companion.','notice'));return;}const tabs=el('nav',undefined,'tabs');tabs.setAttribute('aria-label','Companion sections');for(const {key,label} of config.sections){const b=button(label,()=>{section=key;graphInitial=null;render();view.querySelector('button[aria-pressed="true"]')?.focus();});b.setAttribute('aria-pressed',String(key===section));tabs.append(b);}view.append(tabs,el('h2',selected.label));
@@ -347,7 +360,7 @@ if(selected.renderer==='glossary'){const controls=el('div',undefined,'explorer-c
   const links=el('div',undefined,'tabs');for(const n of entries){const link=button(n.label+' →',()=>{if(n.targetId)openDetail(n.targetId,link);else{section='lore';render();const id=(m.sections.lore??[]).find(id=>model.entities.get(id).facts.some(f=>f.key==='lore-category'&&f.value===n.category));if(id)openDetail(id,null);}});links.append(link);}if(links.childElementCount)host.append(links);
  },editionReferences:model.entities.get(g.id)?.privateReferences});
  results.append(row);
- }};query.addEventListener('input',update);category.addEventListener('change',update);approx.addEventListener('change',update);update();}else if(selected.renderer==='ribbon-ranks'){const lookup=el('div',undefined,'notice'),label=el('label','Ribbon lookup: '),input=el('input');input.type='range';input.min='1';input.max='24';input.value='5';input.setAttribute('aria-label','Number of ribbons');const output=el('p');output.setAttribute('role','status');const update=()=>{const n=Number(input.value),names=m.sections.ranks.filter(id=>{const fs=model.entities.get(id).facts,get=k=>fs.find(f=>f.key===k)?.value;return typeof get('minimum-ribbons')==='number'&&n>=get('minimum-ribbons')&&(get('maximum-unbounded')||n<=get('maximum-ribbons'));}).map(id=>model.entities.get(id).name);output.textContent=n+' ribbons · '+(names.join(' · ')||'No permanent rank range shown');};input.addEventListener('input',update);label.append(input);lookup.append(label,output,el('p','Ranges overlap; ranks are awarded rather than calculated.','small'));update();view.append(lookup);const cards=grid(m.sections.ranks);[...cards.children].forEach((c,i)=>{const color=m.rankColors[m.sections.ranks[i]];if(color){const swatch=el('span',undefined,'rank-swatch');swatch.style.backgroundColor=color;c.prepend(swatch);}});view.append(cards);}else if(['characters','places','lore','specimens'].includes(section)||m.module!=='white-sand'&&selected.renderer==='cards')view.append(browsableSection(m,section));else view.append(grid(m.sections[section]??[]));}
+ }};query.addEventListener('input',update);category.addEventListener('change',update);approx.addEventListener('change',update);update();}else if(selected.renderer==='ribbon-ranks'){const lookup=el('div',undefined,'notice'),label=el('label','Ribbon lookup: '),input=el('input');input.type='range';input.min='1';input.max='24';input.value='5';input.setAttribute('aria-label','Number of ribbons');const output=el('p');output.setAttribute('role','status');const update=()=>{const n=Number(input.value),names=m.sections.ranks.filter(id=>{const fs=model.entities.get(id).facts,get=k=>fs.find(f=>f.key===k)?.value;return typeof get('minimum-ribbons')==='number'&&n>=get('minimum-ribbons')&&(get('maximum-unbounded')||n<=get('maximum-ribbons'));}).map(id=>model.entities.get(id).name);output.textContent=n+' ribbons · '+(names.join(' · ')||'No permanent rank range shown');};input.addEventListener('input',update);label.append(input);lookup.append(label,output,el('p','Ranges overlap; ranks are awarded rather than calculated.','small'));update();view.append(lookup);const cards=grid(m.sections.ranks);[...cards.children].forEach((c,i)=>{const color=m.rankColors[m.sections.ranks[i]];if(color){const swatch=el('span',undefined,'rank-swatch');swatch.style.backgroundColor=color;c.prepend(swatch);}});view.append(cards);}else if(['characters','places','lore','specimens'].includes(section)||m.module!=='white-sand'&&selected.renderer==='cards')view.append(browsableSection(m,section));else view.append(grid(m.sections[section]??[],'gallery',m.module==='white-sand'&&section==='groups'?'white-sand-groups':section));}
 function glossaryEntry(){
  const m=model.modules.find(m=>m.workId===routeState.workId),entries=m?.sections.glossary?.filter(g=>g.id===routeState.id)??[];
  if(!entries.length||!model.entities.has(routeState.id)){view.append(heading('Glossary','Entry unavailable','This entry is not available at the current reading checkpoint.'),anchor('Return to search','#search','entity-link'));return;}
@@ -355,7 +368,7 @@ function glossaryEntry(){
  for(const g of entries)view.append(glossaryContent(g,{context:'page',relatedActions:(host,links)=>{for(const n of links)if(n.targetId&&model.entities.has(n.targetId))host.append(anchor(n.label+' →',entityHref(n.targetId)),el('p'));},editionReferences:model.entities.get(g.id)?.privateReferences}));
  view.append(anchor('Open encyclopedia page',entityHref(routeState.id),'entity-link'),el('p'),button('Open '+model.entities.get(m.workId).name+' companion',()=>goCompanion(m.workId)),el('p'),anchor('Return to search','#search'));
 }
-function render(){clearMilestonePreview();searchUI.navigateAway();const readingHost=document.getElementById('reading'),readingHome=document.querySelector('.preview-bar');if(readingHost.parentElement!==readingHome)readingHome.insertBefore(readingHost,readingHome.querySelector('p.muted'));view.replaceChildren();delete view.dataset.companionTheme;for(const a of document.querySelectorAll('[data-route]')){if(a.dataset.route===route||route==='entity'&&a.dataset.route==='universe')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}if(route==='universe')universe();else if(route==='entity')encyclopedia();else if(route==='companion')companion();else if(route==='search'){view.append(heading('Discovery','Search','Results respect your selected reading checkpoints.'));searchUI.render(view);}else if(route==='reading-journey'){view.append(heading('Reading profile','My Reading Journey','Manage independent reading positions, storage and spoiler settings.'),readingHost);}else if(route==='glossary')glossaryEntry();else library();}
+function render(){clearMilestonePreview();searchUI.navigateAway();const readingHost=document.getElementById('reading'),readingHome=document.querySelector('.preview-bar');if(readingHost.parentElement!==readingHome)readingHome.insertBefore(readingHost,readingHome.querySelector('p.muted'));releaseCardFit(view);view.replaceChildren();delete view.dataset.companionTheme;for(const a of document.querySelectorAll('[data-route]')){if(a.dataset.route===route||route==='entity'&&a.dataset.route==='universe')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}if(route==='universe')universe();else if(route==='entity')encyclopedia();else if(route==='companion')companion();else if(route==='search'){view.append(heading('Discovery','Search','Results respect your selected reading checkpoints.'));searchUI.render(view);}else if(route==='reading-journey'){view.append(heading('Reading profile','My Reading Journey','Manage independent reading positions, storage and spoiler settings.'),readingHost);}else if(route==='glossary')glossaryEntry();else library();}
 function focusHeading(scroll=true){const h=view.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true});if(scroll)window.scrollTo({top:0,behavior:'instant'});}}
 function navigate(event){closeDialogs();graphInitial=null;const previous=route;routeState=universeAPI.parseRoute(location.hash);route=routeState.route;if(route==='companion'&&previous!=='companion')section=null;render();reading();if(event||['entity','universe','search','glossary','reading-journey'].includes(route))focusHeading();}
 // A fragment-only skip link must not enter the application's hash router.
