@@ -405,3 +405,16 @@ main,main [id],main :focus-visible{scroll-margin-top:calc(var(--cos-masthead-hei
 .masthead[data-scroll-locked="true"]{position:relative;top:var(--cos-masthead-lock-offset,0px);transform:none;transition:none;pointer-events:auto}
 .skip:focus{z-index:40}
 @media(prefers-reduced-motion:reduce){.masthead{transition:none}}
+
+/* C07.13c: portrait-only gallery framing. Original media and other
+   presentation variants remain untouched; focal points can be tuned per asset. */
+.entry[data-entity-presentation="gallery"] > img[data-gallery-framing="portrait"]{
+ aspect-ratio:3/4;object-fit:cover;object-position:var(--portrait-focal-x,50%) var(--portrait-focal-y,0%);
+ display:block;flex:0 0 auto;
+}
+.entry[data-entity-presentation="gallery"]:has(> img[data-gallery-framing="portrait"]) > .entry-content{
+ display:flex;flex-direction:column;align-items:flex-start;gap:var(--cos-space-1);min-width:0;width:100%;
+}
+.entry[data-entity-presentation="gallery"]:has(> img[data-gallery-framing="portrait"]) > .entry-content > .small{margin:0}
+.entry[data-entity-presentation="gallery"]:has(> img[data-gallery-framing="portrait"]) > .entry-content > strong{overflow-wrap:anywhere}
+.entry[data-entity-presentation="gallery"]:has(> img[data-gallery-framing="portrait"]) > .entry-content > .entry-description{margin-top:var(--cos-space-1)}

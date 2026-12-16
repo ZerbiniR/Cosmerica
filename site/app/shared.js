@@ -20,6 +20,9 @@ function entityPresentation(host,e,{variant,title,classification,role,excerpt,wo
  const portrait=includeMedia?api.primaryArt(e):null;
  if(portrait){
   const img=image(portrait);img.alt='';
+  // Only individually registered portrait families qualify for gallery cropping.
+  // Use the already projected primary asset, never the unfiltered art registry.
+  if(variant==='gallery'&&e.type==='character'&&/^assets\/(?:white-sand\/portraits\/\d+\.jpg|elantris\/characters\/[a-z0-9-]+\.webp)$/.test(portrait.path))img.dataset.galleryFraming='portrait';
   if(result)img.removeAttribute('fetchpriority');
   if(variant!=='gallery'){
    const orient=()=>{if(img.naturalWidth&&img.naturalHeight)img.dataset.mediaOrientation=img.naturalWidth<img.naturalHeight?'portrait':img.naturalWidth>img.naturalHeight?'landscape':'square';};
