@@ -20,15 +20,27 @@ function entityPresentation(host,e,{variant,title,classification,role,excerpt,wo
  const portrait=includeMedia?api.primaryArt(e):null;
  if(portrait){
   const img=image(portrait);img.alt='';
-  // Only individually registered portrait families qualify for gallery cropping.
-  // Use the already projected primary asset, never the unfiltered art registry.
-  if(variant==='gallery'&&e.type==='character'&&/^assets\/(?:white-sand\/portraits\/\d+\.jpg|elantris\/characters\/[a-z0-9-]+\.webp)$/.test(portrait.path))img.dataset.galleryFraming='portrait';
-  if(result)img.removeAttribute('fetchpriority');
-  if(variant!=='gallery'){
+  if(result){
+   img.removeAttribute('fetchpriority');
    const orient=()=>{if(img.naturalWidth&&img.naturalHeight)img.dataset.mediaOrientation=img.naturalWidth<img.naturalHeight?'portrait':img.naturalWidth>img.naturalHeight?'landscape':'square';};
    img.addEventListener('load',orient,{once:true});if(img.complete)orient();
+   host.append(img);
+  }else{
+   // Presentation metadata is derived only from the already visible asset.
+   // Unknown or information-bearing families fail closed to uncropped media.
+   const path=portrait.path??'',illustration=/^assets\/(?:white-sand\/(?:portraits|factions|locations|specimens)|elantris\/(?:characters|factions|environments|concepts|artifacts|magic))\//.test(path);
+   const portraitFamily=/^assets\/(?:white-sand\/portraits\/\d+\.jpg|elantris\/characters\/[a-z0-9-]+\.webp)$/.test(path);
+   const media=el('span',undefined,'entry-media');media.dataset.mediaFit=illustration?'cover':'contain';
+   media.dataset.mediaOrientation=portraitFamily||path.includes('white-sand/factions/')?'portrait':'landscape';
+   if(portraitFamily)media.dataset.portraitFamily='true';
+   const orient=()=>{if(!img.naturalWidth||!img.naturalHeight)return;
+    const ratio=img.naturalWidth/img.naturalHeight;
+    media.dataset.mediaOrientation=ratio<.95?'portrait':ratio>1.05?'landscape':'square';
+    media.style.setProperty('--entry-source-ratio',String(ratio));
+   };
+   img.addEventListener('load',orient,{once:true});if(img.complete)orient();
+   media.append(img);host.append(media);
   }
-  host.append(img);
  }
  const copy=el('span',undefined,result?'search-result-copy':'entry-content');
  if(classification)copy.append(el('span',classification,'small'));
